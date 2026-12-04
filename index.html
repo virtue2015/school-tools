@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none';">
+<title>생활기록부 도우미 모음</title>
+<style>
+  :root {
+    --ink: #1c2b45;
+    --ink-soft: #42527a;
+    --paper: #f7f6f2;
+    --rule: #c7ccb8;
+    --brass: #8a6d3b;
+    --brass-soft: #c9a86a;
+    --ok: #2f6e4f;
+    --ok-bg: #dcefe1;
+    --note: #3a6b78;
+    --note-bg: #d9eaec;
+    --dup: #6a4c93;
+    --dup-bg: #e8e0f2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100vh; background: var(--paper); color: var(--ink); font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Nanum Gothic', sans-serif; }
+
+  header {
+    background: #fffdf9;
+    border-bottom: 1px solid var(--rule);
+    padding: 20px 24px;
+  }
+  .header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo {
+    width: 44px; height: 44px;
+    background: var(--ink);
+    color: var(--paper);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900;
+    font-size: 13px;
+    border-radius: 4px;
+    letter-spacing: -0.5px;
+    flex-shrink: 0;
+  }
+  h1 { font-size: 18px; font-weight: 900; line-height: 1.3; }
+  .sub { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+
+  main {
+    max-width: 900px;
+    margin: 36px auto;
+    padding: 0 24px;
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: #fffdf9;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 24px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.02), 0 8px 24px -16px rgba(28,43,69,0.2);
+    transition: box-shadow 0.15s, border-color 0.15s, transform 0.1s;
+    position: relative;
+  }
+  .card:hover {
+    border-color: var(--brass-soft);
+    box-shadow: 0 4px 20px -8px rgba(28,43,69,0.2);
+    transform: translateY(-2px);
+  }
+  .card.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .card-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 20px;
+    width: fit-content;
+  }
+  .badge-ready { background: var(--ok-bg); color: var(--ok); }
+  .badge-soon  { background: var(--rule); color: var(--ink-soft); }
+
+  .card-icon { font-size: 28px; }
+  .card-title { font-size: 16px; font-weight: 900; line-height: 1.4; }
+  .card-desc  { font-size: 13px; color: var(--ink-soft); line-height: 1.65; flex: 1; }
+
+  .card-arrow {
+    align-self: flex-end;
+    color: var(--brass);
+    font-size: 18px;
+    margin-top: 4px;
+  }
+  .card.disabled .card-arrow { display: none; }
+
+  footer {
+    text-align: center;
+    padding: 32px 24px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    border-top: 1px solid var(--rule);
+    margin-top: 48px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">생기부</div>
+    <div>
+      <h1>생활기록부 도우미 모음</h1>
+      <p class="sub">모든 처리는 브라우저 안에서만 이루어지며, 학생 정보는 서버로 전송되지 않습니다.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <p class="section-title">프로그램 목록</p>
+  <div class="cards">
+
+    <a href="https://virtue2015.github.io/neis-checker/" class="card">
+      <span class="card-badge badge-ready">✓ 사용 가능</span>
+      <span class="card-icon">🔍</span>
+      <span class="card-title">나이스 생기부 검사기</span>
+      <span class="card-desc">글자수 초과 · 금지어 · 패턴 오류 · 복붙 의심을 자동 검사합니다. 과세특 담임 선생님용 모드, 전공 불일치 감지 포함.</span>
+      <span class="card-arrow">→</span>
+    </a>
+
+    <a href="#" class="card disabled">
+      <span class="card-badge badge-soon">준비 중</span>
+      <span class="card-icon">📝</span>
+      <span class="card-title">행동특성 및 종합의견 작성기</span>
+      <span class="card-desc">17개 행동 특성 사전을 기반으로 나이스 양식에 맞는 행동특성 종합의견을 자동으로 작성합니다.</span>
+    </a>
+
+    <a href="#" class="card disabled">
+      <span class="card-badge badge-soon">준비 중</span>
+      <span class="card-icon">🗓️</span>
+      <span class="card-title">자율활동 특기사항 작성기</span>
+      <span class="card-desc">출결 데이터를 기반으로 학생별 자율활동 특기사항을 자동으로 작성합니다. 학생 간 문장 중복 방지 포함.</span>
+    </a>
+
+  </div>
+</main>
+
+<footer>
+  학생 개인정보 보호 — 외부 서버 통신 없음 · 브라우저 로컬 처리
+</footer>
+
+</body>
+</html>

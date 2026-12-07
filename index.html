@@ -212,6 +212,57 @@
     50% { opacity: 0.4; }
   }
 
+  /* ── 유의사항 ── */
+  .notice-box {
+    margin-top: 16px;
+    background: #fffbf0;
+    border: 1px solid #f0d9a0;
+    border-radius: 12px;
+    padding: 18px 22px;
+  }
+  .notice-title {
+    font-size: 13px;
+    font-weight: 900;
+    color: #a07010;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .notice-title span {
+    font-weight: 400;
+    font-size: 11px;
+    color: #b89040;
+    background: #fef0c0;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .notice-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .notice-list li {
+    font-size: 12.5px;
+    color: #6b5a20;
+    line-height: 1.6;
+    padding-left: 14px;
+    position: relative;
+  }
+  .notice-list li::before {
+    content: '·';
+    position: absolute;
+    left: 0;
+    color: #c8a040;
+    font-weight: 900;
+  }
+  .notice-list em {
+    font-style: normal;
+    color: #a09060;
+    font-size: 11px;
+  }
+
   /* ── 푸터 ── */
   footer {
     text-align: center;
@@ -271,6 +322,15 @@
   <div class="info-banner">
     <span class="info-dot"></span>
     학생 개인정보 보호 — 외부 서버 통신 없음 · 모든 계산은 브라우저 로컬에서만 처리됩니다
+  </div>
+
+  <div class="notice-box">
+    <div class="notice-title">⚠️ 유의사항 <span>2026학년도 기재요령</span></div>
+    <ul class="notice-list">
+      <li>생기부 서술형 항목에 AI가 생성한 내용을 <strong>그대로 입력하는 것은 금지</strong>입니다. 윤문 등 보조 수단으로만 활용하세요. <em>[기재요령 p.19]</em></li>
+      <li>입력 전에 학생의 실제 수행과 무관한 <strong>허위·과장 내용이 없는지</strong> 반드시 확인하세요. <em>[기재요령 p.19]</em></li>
+      <li>입력 내용의 <strong>책임은 입력 당시의 사용자(교사)</strong>에게 있습니다. <em>[기재요령 p.166]</em></li>
+    </ul>
   </div>
 </main>
 

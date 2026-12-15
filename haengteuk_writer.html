@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>행동특성 및 종합의견 작성기</title>
+<style>
+  :root{
+    --ink:#1f2a37; --muted:#6b7280; --rule:#e5e7eb; --bg:#f6f5f1; --card:#ffffff;
+    --brand:#3d6b4f; --brand-soft:#e7f1ea;
+    --ok:#1f8a4c; --ok-soft:#e6f4ec;
+    --danger:#c0392b; --danger-soft:#fbeaea;
+    --warn:#c77700; --warn-soft:#fdf3e1;
+    --rel:#6b4fbb; --rel-soft:#efeafb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;font-size:14px;line-height:1.55}
+  header{background:var(--brand);color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:4px 0 0;opacity:.88;font-size:13px}
+  main{max-width:1400px;margin:0 auto;padding:18px 16px 80px}
+  .card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:16px}
+  .card h2 .num{display:inline-block;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;text-align:center;line-height:24px;font-size:13px;margin-right:6px}
+  .help{color:var(--muted);font-size:12.5px;margin:2px 0 12px}
+  .hidden{display:none!important}
+  .drops{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media (max-width:900px){.drops{grid-template-columns:1fr}}
+  .drop{border:2px dashed #c9d3de;border-radius:10px;padding:14px;background:#fafcfb;cursor:pointer;transition:.15s;min-height:100px}
+  .drop:hover,.drop.over{border-color:var(--brand);background:var(--brand-soft)}
+  .drop b{display:block;font-size:14px;margin-bottom:2px}
+  .drop .sub{color:var(--muted);font-size:12px}
+  .drop .stat{margin-top:8px;font-size:12.5px}
+  .drop.done{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
+  .drop.disabled{opacity:.5;pointer-events:none}
+  .row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+  .field label.lb{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  input[type=text],input[type=number],select,textarea{font:inherit;border:1px solid #cfd6de;border-radius:6px;padding:5px 8px;background:#fff;color:var(--ink)}
+  input[type=text]:focus,textarea:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
+  textarea{width:100%;resize:vertical}
+  .btn{font:inherit;border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:7px;padding:8px 16px;cursor:pointer;font-weight:600}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.ghost{background:#fff;color:var(--brand)}
+  .btn.small{padding:3px 10px;font-size:12.5px;font-weight:500}
+  .btn.danger{border-color:var(--danger);color:var(--danger);background:#fff}
+  .msgs{margin:0;padding:0;list-style:none}
+  .msgs li{padding:7px 10px;border-radius:6px;margin-bottom:6px;font-size:13px}
+  .msgs .warn{background:var(--warn-soft);color:#7a4b00}
+  .msgs .err{background:var(--danger-soft);color:#8a231a}
+  .msgs .info{background:var(--brand-soft);color:#24452f}
+  .tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;white-space:nowrap}
+  .tag.warn{background:var(--warn-soft);color:#7a4b00}
+  .tag.err{background:var(--danger-soft);color:#8a231a}
+  .tag.ok{background:var(--ok-soft);color:#14602f}
+  .tag.gray{background:#eef0f2;color:#5b6470}
+  .tag.rel{background:var(--rel-soft);color:var(--rel)}
+
+  /* 학생별 작성 */
+  .work{display:grid;grid-template-columns:250px 1fr;gap:16px;align-items:start}
+  @media (max-width:900px){.work{grid-template-columns:1fr}}
+  .slist{border:1px solid var(--rule);border-radius:8px;max-height:calc(100vh - 140px);overflow:auto;position:sticky;top:10px}
+  .srow{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #f0f0f0;cursor:pointer;font-size:13px}
+  .srow:hover{background:#f7faf8}
+  .srow.sel{background:var(--brand-soft);font-weight:700}
+  .srow .no{width:22px;color:var(--muted);text-align:right}
+  .srow .nm{flex:1}
+  .srow .len{font-size:11.5px;color:var(--muted)}
+  .srow .len.over{color:var(--danger);font-weight:700}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+  .dot.ok{background:var(--ok)} .dot.empty{background:#d0d5db} .dot.kept{background:#8b95a1} .dot.bad{background:var(--danger)} .dot.warn{background:var(--warn)}
+  .editor h3{margin:0 0 10px;font-size:17px}
+  .editor h3 small{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:700px){.grid2{grid-template-columns:1fr}}
+  .blk{margin-bottom:14px}
+  .blk > .lb{display:block;font-size:12.5px;font-weight:700;margin-bottom:4px}
+  .blk > .lb small{font-weight:400;color:var(--muted)}
+  .chips .grp{margin-bottom:6px}
+  .chips .gname{display:inline-block;width:64px;font-size:12px;color:var(--muted)}
+  .chip{display:inline-block;border:1px solid #cdd8d1;background:#f6faf7;border-radius:14px;padding:2px 11px;margin:2px 3px 2px 0;font-size:13px;cursor:pointer;user-select:none}
+  .chip:hover{border-color:var(--brand)}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+  .chip .ord{display:inline-block;background:#fff;color:var(--brand);border-radius:50%;width:16px;height:16px;line-height:16px;text-align:center;font-size:11px;margin-right:4px}
+  .ep{display:grid;grid-template-columns:22px 1fr 150px;gap:6px;align-items:start;margin-bottom:6px}
+  .ep .i{font-weight:700;color:var(--muted);padding-top:6px;text-align:right}
+  .ep select{width:100%;font-size:12.5px}
+  .existing{background:#f4f4f4;border-radius:8px;padding:8px 10px;color:#444;font-size:13px;margin-bottom:12px}
+  .existing .t{white-space:pre-wrap;margin:4px 0}
+  .result textarea{min-height:170px;font-size:14px;line-height:1.7}
+  .counter{font-size:12.5px;margin-top:3px;color:var(--muted)}
+  .counter.over{color:var(--danger);font-weight:700}
+  .counter.short{color:var(--warn)}
+  .notes{font-size:12.5px;margin-top:6px}
+  .notes div{margin:2px 0}
+  .notes .x{color:var(--danger)} .notes .w{color:#8a5a00} .notes .m{color:var(--muted)} .notes .r{color:var(--rel)}
+  .edbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+  .edbar .sp{flex:1}
+  .sticky-bar{position:sticky;bottom:0;background:rgba(246,245,241,.97);border-top:1px solid var(--rule);padding:10px 0;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center;z-index:5}
+  .summary{font-size:13px;margin-right:auto}
+  label.ck{cursor:pointer;margin-right:14px;font-size:13px}
+  details.guide summary{cursor:pointer;font-weight:700;color:var(--brand)}
+  details.guide ol{margin:8px 0 0;padding-left:20px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>행동특성 및 종합의견 작성기</h1>
+  <p>나이스 업로드 양식 + 교사 관찰 내용(특성·일화) → 학생마다 다른 문장으로 행동특성 및 종합의견을 만들어 나이스 업로드 파일로 저장합니다. (인터넷 연결 없이 이 컴퓨터 안에서만 처리)</p>
+</header>
+<main>
+
+<!-- 1. 파일 -->
+<section class="card">
+  <h2><span class="num">1</span>파일 올리기</h2>
+  <p class="help">상자를 눌러 파일을 고르거나 파일을 끌어다 놓으세요. ①은 꼭 필요하고, ②는 엑셀로 한꺼번에 입력해 두었을 때만 올리면 됩니다.</p>
+  <div class="drops">
+    <div class="drop" id="dropNeis">
+      <b>① 나이스 업로드 양식 (필수)</b>
+      <div class="sub">나이스에서 내려받은 '행동특성및종합의견' 엑셀 파일</div>
+      <div class="stat" id="statNeis">아직 없음</div>
+      <input type="file" id="fileNeis" accept=".xlsx,.xls" hidden>
+    </div>
+    <div class="drop disabled" id="dropInput">
+      <b>② 입력표 엑셀 (선택)</b>
+      <div class="sub">아래 '입력표 엑셀 저장'으로 받은 파일에 전공·역할·특성·일화를 채워 다시 올리기</div>
+      <div class="stat" id="statInput">①을 먼저 올리세요</div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" hidden>
+    </div>
+  </div>
+  <ul class="msgs" id="msgs" style="margin-top:12px"></ul>
+  <details class="guide">
+    <summary>사용 순서 보기</summary>
+    <ol>
+      <li>나이스에서 '행동특성및종합의견' 일괄 업로드 양식을 내려받아 ①에 올립니다.</li>
+      <li>③에서 학생을 한 명씩 골라 <b>특성</b>(2~4개, 누른 순서대로 1·2번이 첫 문장에 들어감)과 <b>관찰 일화</b>를 적습니다. 일화는 "모둠 과제에서 소외된 친구를 먼저 챙김"처럼 짧게 써도 됩니다.</li>
+      <li>오른쪽 아래 결과를 확인하고, 필요하면 직접 고칩니다. 마음에 들지 않으면 <b>다른 표현으로</b>를 누릅니다.</li>
+      <li>노란색·빨간색 경고(금지 표현, 글자 수 초과, 다른 학생과 같은 문장)를 확인합니다.</li>
+      <li>맨 아래 <b>나이스 업로드 파일 저장</b>을 누르면 올린 양식 그대로 '행동특성 및 종합의견' 칸이 채워진 파일이 저장됩니다.</li>
+    </ol>
+    <p class="help" style="margin-top:8px">입력한 내용은 이 컴퓨터의 이 프로그램 안에만 자동 저장되어, 다음에 같은 양식을 올리면 그대로 이어서 쓸 수 있습니다.</p>
+  </details>
+</section>
+
+<!-- 2. 설정 -->
+<section class="card hidden" id="secSettings">
+  <h2><span class="num">2</span>설정</h2>
+  <div class="row">
+    <div class="field">
+      <label class="lb">글자 수 한도</label>
+      <input type="number" id="inpLimit" min="100" max="2000" step="10" style="width:80px"> 자
+    </div>
+    <div class="field">
+      <label class="lb">이보다 짧으면 '짧음' 표시</label>
+      <input type="number" id="inpMin" min="0" max="2000" step="10" style="width:80px"> 자
+    </div>
+    <div class="field">
+      <label class="ck"><input type="checkbox" id="ckMajor"> 전공 문장 넣기</label>
+      <label class="ck"><input type="checkbox" id="ckEval"> 일화 뒤에 평가 문장 붙이기</label>
+      <label class="ck"><input type="checkbox" id="ckClose"> 마무리(기대) 문장 넣기</label>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 학생별 작성 -->
+<section class="card hidden" id="secWork">
+  <h2><span class="num">3</span>학생별 작성</h2>
+  <p class="help">왼쪽에서 학생을 고르세요. ● 초록 = 작성됨 · 회색 = 미입력 · 진회색 = 기존 내용 유지 · 노랑 = 확인 필요 · 빨강 = 글자 수 초과/중복</p>
+  <div class="work">
+    <div class="slist" id="slist"></div>
+    <div class="editor" id="editor"></div>
+  </div>
+  <div class="sticky-bar">
+    <span class="summary" id="summary"></span>
+    <button class="btn danger small" id="btnClear" title="이 반에 대해 자동 저장된 입력 내용을 지웁니다">저장 내용 지우기</button>
+    <button class="btn ghost" id="btnRegenAll">전체 다시 만들기</button>
+    <button class="btn ghost" id="btnInputXlsx">입력표 엑셀 저장</button>
+    <button class="btn" id="btnExport">나이스 업로드 파일 저장</button>
+  </div>
+</section>
+
+<datalist id="dlMajor">
+  <option>피아노</option><option>성악</option><option>작곡</option><option>바이올린</option><option>비올라</option><option>첼로</option>
+  <option>콘트라베이스</option><option>플루트</option><option>오보에</option><option>클라리넷</option><option>바순</option><option>색소폰</option>
+  <option>호른</option><option>트럼펫</option><option>트롬본</option><option>튜바</option><option>타악기</option><option>하프</option><option>클래식 기타</option>
+</datalist>
+<datalist id="dlRole">
+  <option>회장</option><option>부회장</option><option>학습부장</option><option>생활부장</option><option>환경부장</option><option>체육부장</option>
+  <option>도서부장</option><option>정보부장</option><option>칠판 정리 담당</option><option>분리수거 담당</option><option>교실 환기 담당</option><option>우유 배달 담당</option>
+</datalist>
+
+</main>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script>
+'use strict';
+/* ==========================================================================
+   행동특성 및 종합의견 작성기
+   - 외부 통신 없음. 입력 내용은 이 브라우저 프로필의 localStorage에만 저장.
+   ========================================================================== */
+
+/* ---------------- 유틸 ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nchars = s => [...String(s||'')].length;
+function nbytes(s){ let b=0; for(const ch of String(s||'').replace(/\r\n/g,'\n')){ b += ch==='\n' ? 2 : (ch.charCodeAt(0) < 128 ? 1 : 3); } return b; }
+const nospace = s => String(s||'').replace(/\s/g,'');
+function normNo(v){ const n = parseInt(String(v).trim(), 10); return isNaN(n) ? String(v).trim() : String(n); }
+
+const HB = 0xAC00;
+function decomp(ch){ const c = ch.charCodeAt(0) - HB; if(c < 0 || c > 11171) return null; return {cho: Math.floor(c / 588), jung: Math.floor(c % 588 / 28), jong: c % 28}; }
+const comp = d => String.fromCharCode(HB + d.cho * 588 + d.jung * 28 + d.jong);
+function lastJong(w){
+  const t = String(w).replace(/\s*\([^)]*\)\s*$/,'').trim();
+  const ch = t.slice(-1);
+  const d = decomp(ch || ' ');
+  if(d) return d.jong;
+  if(/[0-9]/.test(ch)) return '013678'.includes(ch) ? (ch === '1' || ch === '7' || ch === '8' ? 8 : 1) : 0;
+  return 0;
+}
+const josa = (w, a, b) => w + (lastJong(w) ? a : b);
+/* '으로/로': 받침이 없거나 ㄹ 받침이면 '로' */
+const euro = w => { const j = lastJong(w); return w + (j && j !== 8 ? '으로' : '로'); };
+
+/* 교사가 쓴 메모를 '~함/~임' 문체의 한 문장으로 */
+function endOne(s){
+  s = String(s || '').trim().replace(/[\s.。…~!]+$/, '');
+  if(!s) return '';
+  s = s.replace(/했습니다$/, '함').replace(/합니다$/, '함').replace(/입니다$/, '임').replace(/습니다$/, '음')
+       .replace(/했어요$/, '함').replace(/해요$/, '함').replace(/(이에요|예요)$/, '임');
+  if(/다$/.test(s) && s.length >= 2){
+    if(/는다$/.test(s) && s.length >= 3) return s.slice(0, -2) + '음.';
+    const prev = s.slice(-2, -1), d = decomp(prev);
+    if(d){
+      const stem = s.slice(0, -2);
+      if(prev === '했') return stem + '함.';
+      if(d.jong === 20) return s.slice(0, -1) + '음.';            // 였다·었다·됐다 → 였음
+      if(d.jong === 4 || d.jong === 0){ d.jong = 16; return stem + comp(d) + '.'; } // 한다→함, 이다→임
+      if(d.jong === 8){ d.jong = 10; return stem + comp(d) + '.'; }                 // 이끌다→이끎
+      return s.slice(0, -1) + '음.';                                                 // 좋다→좋음
+    }
+  }
+  return s + '.';
+}
+function toSentences(text){
+  return String(text || '').split(/(?<=[.!?。])\s+|\n+/).map(endOne).filter(Boolean).join(' ');
+}
+
+/* ---------------- 특성 사전 ----------------
+   adj: '~하는' (학생을 꾸미는 말) / conn: '~하고, ~하며' (이어 주는 말) / np: 평가 문장용 명사구
+   A × B: 특성 설명 문장(상황 + 행동). A의 어떤 항목과 B의 어떤 항목을 이어도 말이 되게 작성. */
+const TRAITS = [
+  {id:'care', name:'배려', group:'공동체', kw:['배려','챙','도와','도움','양보','공감','위로','소외','살피','살펴'],
+   adj:['주변 친구를 세심하게 살피는','다른 사람의 입장을 먼저 생각하는','어려움을 겪는 친구에게 먼저 손을 내미는','따뜻한 마음으로 친구들을 대하는'],
+   conn:['주변 친구를 세심하게 살피고','다른 사람의 입장을 먼저 헤아리며','어려운 친구에게 먼저 다가가고','따뜻한 마음으로 친구들을 대하며'],
+   np:['타인을 배려하는 따뜻한 마음','친구의 처지를 헤아리는 깊은 배려심','다른 사람을 먼저 생각하는 이타적인 태도','공감하고 보살피는 성숙한 마음가짐'],
+   A:['학급 생활에서 ','모둠 활동을 할 때 ','일상적인 학교생활 속에서 ','쉬는 시간이나 활동 시간에도 ','새 학기 낯선 환경에서도 '],
+   B:['주변을 세심하게 살피며 도움이 필요한 친구를 먼저 챙김.','친구의 이야기를 끝까지 들어 주고 진심으로 공감해 줌.','소외되는 친구가 없도록 먼저 말을 건네며 함께함.','상대의 입장을 헤아려 말과 행동을 조심스럽게 함.','작은 일에도 친구를 먼저 배려하여 따뜻한 학급 분위기를 만듦.']},
+  {id:'coop', name:'협력', group:'공동체', kw:['협력','협동','모둠','함께','팀','합주','앙상블','공동'],
+   adj:['친구들과 힘을 모아 공동의 목표를 이루는','모둠 안에서 자신의 몫을 다하며 협력하는','함께하는 활동에서 조화를 중시하는','다른 사람과 협력하는 데 능숙한'],
+   conn:['친구들과 힘을 모아 목표를 이루고','모둠 안에서 자신의 몫을 다하며','함께하는 활동에서 조화를 중시하고','다른 사람과 원만히 협력하며'],
+   np:['공동의 목표를 위해 협력하는 자세','함께 성장하려는 협동심','구성원과 조화를 이루는 협업 능력','모두를 위해 힘을 보태는 공동체 의식'],
+   A:['모둠 과제를 수행할 때 ','학급 행사를 준비하는 과정에서 ','합주와 같은 공동 활동에서 ','학급의 공동 과제를 해결할 때 ','여러 사람이 함께하는 활동에서 '],
+   B:['자신의 역할을 성실히 해내며 구성원과 원활하게 협력함.','다른 의견에도 귀 기울이며 함께 더 나은 결과를 만들어 냄.','부족한 부분을 서로 채워 주며 팀의 완성도를 높임.','궂은일도 마다하지 않고 나서서 공동의 목표 달성에 기여함.','친구들의 장점을 살려 역할을 나누고 함께 결과물을 완성함.']},
+  {id:'share', name:'나눔·봉사', group:'공동체', kw:['나눔','봉사','나누','궂은','청소','정리','자원','희생'],
+   adj:['자신의 것을 기꺼이 나누는','어려운 일에 먼저 나서는 봉사 정신을 지닌','궂은일을 마다하지 않는','공동체를 위해 기꺼이 시간을 내는'],
+   conn:['자신의 것을 기꺼이 나누고','궂은일에 먼저 나서며','어려운 일을 마다하지 않고','공동체를 위해 기꺼이 시간을 내며'],
+   np:['나눔을 실천하는 넉넉한 마음','공동체를 위해 헌신하는 봉사 정신','대가를 바라지 않는 이타심','궂은일에 먼저 나서는 희생정신'],
+   A:['학급에 궂은일이 생겼을 때 ','학급 행사를 마친 뒤에도 ','도움이 필요한 순간마다 ','일상적인 학교생활에서 ','누군가의 손길이 필요할 때 '],
+   B:['누가 시키지 않아도 먼저 나서서 묵묵히 일을 마무리함.','자신의 시간과 노력을 기꺼이 나누며 공동체에 보탬이 됨.','기꺼이 시간을 내어 친구들을 도우며 봉사 정신을 보여 줌.','남들이 꺼리는 일도 웃으며 맡아 학급에 힘이 됨.','대가를 바라지 않고 성실하게 도움을 주어 친구들의 신뢰를 얻음.']},
+  {id:'comm', name:'소통', group:'공동체', kw:['소통','대화','경청','발표','의견','토의','토론'],
+   adj:['자신의 생각을 조리 있게 전달하는','상대의 말을 경청하며 대화하는','열린 태도로 소통하는','누구와도 편안하게 어울리는'],
+   conn:['자신의 생각을 조리 있게 전달하고','상대의 말을 경청하며','열린 태도로 소통하고','누구와도 편안하게 어울리며'],
+   np:['상대를 존중하며 소통하는 능력','경청하고 공감하는 대화 태도','생각을 명확하게 전달하는 표현력','원만한 대인 관계 능력'],
+   A:['학급 회의에서 ','모둠 토의 과정에서 ','친구들과 대화할 때 ','의견을 나누는 자리에서 ','새로운 친구들과 관계를 맺을 때 '],
+   B:['상대의 말을 끝까지 경청한 뒤 자신의 생각을 차분하게 전달함.','다양한 의견을 존중하며 열린 태도로 대화에 참여함.','자신의 생각을 논리적이고 명확하게 표현하여 공감을 얻음.','밝은 표정과 부드러운 말투로 편안한 분위기를 만듦.','서로 다른 의견 사이에서 공통점을 찾아 대화를 이끌어 감.']},
+  {id:'lead', name:'리더십', group:'공동체', kw:['이끌','이끎','이끌어','지도','앞장','주도','리더','회장','대표','반장'],
+   adj:['친구들을 이끄는 리더십을 갖춘','앞장서서 솔선수범하는','공동의 목표를 향해 구성원을 이끄는','책임감 있는 리더의 자세를 지닌'],
+   conn:['친구들을 이끄는 리더십을 갖추고','앞장서서 솔선수범하며','구성원의 의견을 모아 방향을 제시하고','책임감 있는 자세로 앞장서며'],
+   np:['구성원을 이끄는 리더십','앞장서서 솔선수범하는 태도','공동체를 이끄는 추진력','친구들의 신뢰를 얻는 지도력'],
+   A:['학급 행사를 준비할 때 ','모둠 활동에서 ','학급에 어려운 일이 생겼을 때 ','공동 과제를 수행하는 과정에서 ','여러 사람의 의견을 모아야 할 때 '],
+   B:['앞장서서 역할을 나누고 진행 상황을 꼼꼼히 챙겨 일을 성공적으로 마무리함.','구성원의 의견을 고루 반영하여 합리적인 방향을 제시함.','솔선수범하는 모습으로 친구들의 자발적인 참여를 이끌어 냄.','책임감 있게 중심을 잡아 구성원이 목표에 집중하도록 도움.','친구들을 격려하며 함께 목표를 이루도록 분위기를 이끎.']},
+  {id:'mediate', name:'갈등조정', group:'공동체', kw:['갈등','중재','조율','화해','다툼','충돌','조정'],
+   adj:['갈등 상황에서 중재 역할을 하는','서로 다른 의견을 조율하는 데 능숙한','차분하게 문제를 해결하는','공정한 시각으로 상황을 바라보는'],
+   conn:['갈등 상황에서 중재 역할을 하고','서로 다른 의견을 조율하며','차분하게 문제를 해결하고','공정한 시각으로 상황을 바라보며'],
+   np:['갈등을 원만하게 조정하는 능력','서로의 입장을 조율하는 중재력','합리적인 문제 해결 능력','공정하고 균형 잡힌 판단력'],
+   A:['친구들 사이에 의견 충돌이 생겼을 때 ','모둠 활동 중 갈등이 생기면 ','학급 회의에서 의견이 엇갈릴 때 ','어려운 문제가 생겼을 때 ','서로의 입장이 다를 때 '],
+   B:['양쪽의 이야기를 차분히 들은 뒤 모두가 받아들일 수 있는 방안을 제시함.','감정에 치우치지 않고 상황을 정리하여 갈등을 원만하게 해결함.','서로의 입장을 존중하도록 대화를 이끌어 관계를 회복시킴.','공정한 태도로 중재하여 친구들의 신뢰를 얻음.','문제의 원인을 침착하게 짚고 해결 방법을 함께 찾아냄.']},
+  {id:'respect', name:'예의·존중', group:'공동체', kw:['예의','인사','존중','공손','언행','바른 말'],
+   adj:['바른 언행과 예의를 갖춘','선생님과 친구들을 존중하는','언제나 공손한 태도를 지닌','타인을 존중하는 성숙한 태도를 지닌'],
+   conn:['바른 언행과 예의를 갖추고','선생님과 친구들을 존중하며','언제나 공손한 태도를 지니고','타인을 존중하는 태도를 갖추며'],
+   np:['타인을 존중하는 바른 태도','예의 바르고 공손한 언행','다양성을 존중하는 성숙한 자세','상대를 배려하는 바른 인성'],
+   A:['학교생활 전반에서 ','선생님과 친구들을 대할 때 ','수업 시간이나 쉬는 시간 모두 ','다른 사람과 의견이 다를 때에도 ','처음 만나는 사람에게도 '],
+   B:['바른 언어 습관과 공손한 태도를 일관되게 유지함.','상대를 존중하는 말투로 정중하게 의견을 나눔.','예의 바른 태도로 주변 사람들에게 좋은 인상을 줌.','상대의 생각을 존중하며 성숙하게 행동함.','밝게 인사하고 바르게 행동하여 다른 학생의 본보기가 됨.']},
+
+  {id:'resp', name:'책임감', group:'자기관리', kw:['책임','맡은','끝까지','완수','마무리'],
+   adj:['맡은 일을 끝까지 책임지는','자신의 역할을 성실히 완수하는','약속을 소중히 여기는','주어진 과제를 끝까지 해내는'],
+   conn:['맡은 일을 끝까지 책임지고','자신의 역할을 성실히 완수하며','약속을 소중히 여기고','주어진 과제를 끝까지 해내며'],
+   np:['맡은 일을 끝까지 해내는 책임감','약속을 지키는 신뢰감 있는 태도','자신의 역할에 최선을 다하는 자세','믿고 맡길 수 있는 책임 의식'],
+   A:['학급에서 맡은 역할을 ','자신에게 주어진 과제를 ','공동으로 맡은 일을 ','선생님께 부탁받은 일을 ','모둠에서 맡은 몫을 '],
+   B:['끝까지 책임감 있게 해내어 주변의 신뢰를 얻음.','기한 안에 빈틈없이 마무리하여 믿음을 줌.','누가 확인하지 않아도 성실하게 완수함.','어려움이 있어도 포기하지 않고 책임지고 끝맺음.','꼼꼼하게 챙기며 끝까지 최선을 다해 수행함.']},
+  {id:'dilig', name:'성실', group:'자기관리', kw:['성실','꾸준','개근','빠짐없','매일','노력'],
+   adj:['매사에 성실한','꾸준히 노력하는','학교생활 전반에 성실하게 임하는','작은 일에도 최선을 다하는'],
+   conn:['매사에 성실하고','꾸준히 노력하며','학교생활에 성실하게 임하고','작은 일에도 최선을 다하며'],
+   np:['꾸준하고 성실한 생활 태도','매사에 최선을 다하는 자세','성실함이 몸에 밴 생활 습관','흔들림 없이 노력하는 꾸준함'],
+   A:['수업 시간에는 ','학교생활 전반에서 ','매일의 생활 속에서 ','과제를 수행할 때 ','하루하루의 학교생활에서 '],
+   B:['바른 자세로 집중하며 맡은 과제를 빠짐없이 해냄.','규칙적인 생활 습관을 유지하며 꾸준히 노력함.','눈에 띄지 않는 일에도 최선을 다하는 성실함을 보임.','한결같은 태도로 주어진 일에 정성을 다함.','작은 일도 소홀히 하지 않고 꼼꼼하게 마무리함.']},
+  {id:'rule', name:'규칙준수', group:'자기관리', kw:['규칙','질서','준수','생활 습관','교칙'],
+   adj:['학교의 규칙을 잘 지키는','질서를 중시하는','기본 생활 습관이 바른','공동체의 약속을 존중하는'],
+   conn:['학교의 규칙을 잘 지키고','질서를 중시하며','기본 생활 습관이 바르고','공동체의 약속을 존중하며'],
+   np:['규칙을 지키는 바른 생활 태도','공동체의 질서를 존중하는 시민 의식','바른 기본 생활 습관','약속을 소중히 여기는 준법 의식'],
+   A:['학교생활 전반에서 ','학급 활동 중에도 ','누가 보지 않는 곳에서도 ','공동의 공간을 사용할 때 ','단체 활동을 할 때 '],
+   B:['정해진 규칙과 질서를 스스로 지키며 바른 모범을 보임.','공동체의 약속을 소중히 여기고 성실하게 지킴.','바른 생활 습관을 꾸준히 유지하여 신뢰를 얻음.','질서를 지키며 다른 사람에게 피해가 가지 않도록 행동함.','기본 생활 규칙을 성실히 지켜 다른 학생에게 귀감이 됨.']},
+  {id:'self', name:'자기주도', group:'자기관리', kw:['스스로','계획','주도','자기 관리','목표'],
+   adj:['스스로 목표를 세우고 실천하는','자기 관리가 철저한','주도적으로 학습하는','스스로 계획하고 점검하는'],
+   conn:['스스로 목표를 세우고 실천하며','자기 관리가 철저하고','주도적으로 학습하며','스스로 계획하고 점검하며'],
+   np:['스스로 계획하고 실천하는 자기주도성','철저한 자기 관리 능력','목표를 향한 주도적인 태도','스스로 성장하려는 의지'],
+   A:['학습과 연습 과정에서 ','평소 ','새로운 과제를 만났을 때 ','시험이나 연주를 앞두고 ','하루 일과 속에서 '],
+   B:['스스로 계획을 세워 실천하고 결과를 점검하며 발전해 나감.','부족한 점을 스스로 찾아 보완하는 주도적인 태도를 보임.','시간을 효율적으로 관리하며 목표를 차근차근 이루어 감.','남의 도움을 기다리기보다 스스로 해결 방법을 찾아 나섬.','자신의 강점과 약점을 객관적으로 파악하여 꾸준히 개선함.']},
+  {id:'grit', name:'끈기', group:'자기관리', kw:['포기','끈기','인내','극복','이겨','다시 도전'],
+   adj:['어려움 앞에서도 쉽게 포기하지 않는','끈기 있게 노력하는','실패를 성장의 기회로 삼는','인내심이 강한'],
+   conn:['어려움 앞에서도 쉽게 포기하지 않고','끈기 있게 노력하며','실패를 성장의 기회로 삼고','인내심을 가지고'],
+   np:['끝까지 포기하지 않는 끈기','어려움을 이겨 내는 인내심','실패에도 다시 도전하는 회복력','목표를 향한 꾸준한 집념'],
+   A:['어려운 과제를 만났을 때 ','기대만큼 결과가 나오지 않을 때에도 ','오랜 시간이 필요한 연습 과정에서 ','힘든 상황 속에서도 ','반복되는 실패 속에서도 '],
+   B:['포기하지 않고 끝까지 도전하여 원하는 결과를 이끌어 냄.','좌절하지 않고 원인을 분석하며 다시 도전함.','인내심을 가지고 꾸준히 노력하여 한 단계 성장함.','묵묵히 노력을 이어 가며 끈기 있는 모습을 보임.','스스로를 다독이며 목표를 향해 한 걸음씩 나아감.']},
+  {id:'resilience', name:'회복탄력성', group:'자기관리', kw:['회복','극복','털어내','다시 일어','슬럼프','위기','무너지지','흔들리지'],
+   adj:['어려움을 이겨 내고 빠르게 회복하는','힘든 상황에서도 중심을 잃지 않는','실망스러운 일이 있어도 금방 털어내는','위기 속에서도 균형을 되찾는'],
+   conn:['어려움을 이겨 내고 빠르게 회복하며','힘든 상황에서도 중심을 잃지 않고','실망스러운 일이 있어도 금방 털어내고','위기 속에서도 균형을 되찾고'],
+   np:['어려움을 이겨 내는 강한 회복력','힘든 상황을 버텨 내는 정서적 탄력성','위기 속에서도 중심을 되찾는 힘','실패를 딛고 일어서는 내면의 힘'],
+   A:['예상치 못한 어려움이 닥쳤을 때 ','힘든 일이 연속으로 이어질 때에도 ','기대와 다른 결과가 나왔을 때 ','슬럼프나 좌절감을 느낄 때에도 ','주변의 부정적인 상황에 흔들릴 때에도 '],
+   B:['빠르게 마음을 추스르고 다시 나아가는 강한 회복력을 보여 줌.','힘든 감정을 스스로 다독이며 균형을 되찾는 모습이 인상적임.','주저앉지 않고 현실을 받아들이며 다음 단계로 나아감.','흔들리지 않는 내면의 힘으로 어려움을 털어 내고 다시 집중함.','위기 상황에서도 중심을 잡고 차분하게 해결책을 찾아 나감.']},
+  {id:'detail', name:'꼼꼼함', group:'자기관리', kw:['꼼꼼','세심','준비','확인','점검'],
+   adj:['매사에 꼼꼼한','세심하게 일을 처리하는','작은 부분까지 놓치지 않는','신중하게 판단하는'],
+   conn:['매사에 꼼꼼하고','세심하게 일을 처리하며','작은 부분까지 놓치지 않고','신중하게 판단하며'],
+   np:['세심하고 꼼꼼한 일 처리 능력','작은 부분까지 챙기는 섬세함','신중하고 정확한 태도','빈틈없는 준비성'],
+   A:['과제를 수행할 때 ','학급 일을 맡았을 때 ','행사를 준비하는 과정에서 ','자료를 정리할 때 ','맡은 일을 처리할 때 '],
+   B:['작은 부분까지 세심하게 확인하여 정확하게 마무리함.','필요한 사항을 미리 점검하는 철저한 준비성을 보임.','실수가 없도록 차근차근 확인하며 일을 처리함.','꼼꼼한 정리로 친구들이 편리하게 활용할 수 있도록 도움.','신중하게 판단하고 빈틈없이 처리하여 신뢰를 얻음.']},
+
+  {id:'posi', name:'긍정·밝음', group:'태도·정서', kw:['밝','웃','긍정','미소','유쾌','분위기'],
+   adj:['밝고 긍정적인 에너지를 지닌','늘 웃는 얼굴로 친구들을 대하는','어떤 상황에서도 긍정적으로 생각하는','유쾌한 성격으로 분위기를 밝게 만드는'],
+   conn:['밝고 긍정적인 에너지를 지니고','늘 웃는 얼굴로 친구들을 대하며','어떤 상황에서도 긍정적으로 생각하고','유쾌한 성격으로 분위기를 밝게 만들며'],
+   np:['밝고 긍정적인 태도','주변에 활력을 주는 밝은 에너지','어려움 속에서도 희망을 찾는 긍정적인 마음','친구들을 편안하게 하는 유쾌함'],
+   A:['학급 생활에서 ','바쁜 일정 속에서도 ','새로운 일에 도전할 때 ','친구들과 함께하는 시간에 ','어려운 상황에서도 '],
+   B:['밝은 미소와 긍정적인 말로 주변에 활력을 불어넣음.','웃음을 잃지 않고 친구들을 격려하여 학급 분위기를 밝게 만듦.','긍정적인 태도로 상황을 받아들이고 해결 방법을 찾음.','유쾌한 에너지로 친구들에게 편안함을 줌.','낙관적인 자세로 주변 사람들에게 힘이 되어 줌.']},
+  {id:'passion', name:'열정·도전', group:'태도·정서', kw:['도전','열정','적극','참여','처음'],
+   adj:['새로운 일에 적극적으로 도전하는','열정이 넘치는','목표를 향해 적극적으로 나아가는','배움에 대한 열의가 높은'],
+   conn:['새로운 일에 적극적으로 도전하고','열정이 넘치며','목표를 향해 적극적으로 나아가고','배움에 대한 열의가 높으며'],
+   np:['새로운 일에 도전하는 적극성','목표를 향한 뜨거운 열정','배움에 대한 높은 열의','적극적으로 나서는 추진력'],
+   A:['학교 행사나 활동에서 ','새로운 기회가 주어지면 ','낯선 분야의 과제에도 ','수업 시간에 ','여러 활동 기회가 생길 때마다 '],
+   B:['망설임 없이 먼저 나서서 적극적으로 참여함.','실패를 두려워하지 않고 과감하게 도전함.','열정적인 자세로 임하여 주변에 좋은 자극을 줌.','적극적으로 질문하고 탐구하며 배움의 폭을 넓혀 감.','자신의 가능성을 시험하며 한계를 넓혀 나감.']},
+  {id:'calm', name:'차분함·집중', group:'태도·정서', kw:['차분','침착','집중','몰입','진중'],
+   adj:['차분하고 침착한','높은 집중력을 지닌','흔들림 없이 자신의 일에 몰두하는','진중한 태도를 지닌'],
+   conn:['차분하고 침착하며','높은 집중력을 지니고','흔들림 없이 자신의 일에 몰두하며','진중한 태도를 지니고'],
+   np:['차분하고 침착한 태도','깊이 몰입하는 집중력','흔들림 없는 진중함','상황을 침착하게 판단하는 안정감'],
+   A:['수업 시간에는 ','긴장되는 무대나 평가 상황에서도 ','급박한 상황에서도 ','어려운 과제를 수행할 때 ','주변이 소란스러울 때에도 '],
+   B:['흔들림 없는 집중력으로 맡은 일에 몰두함.','침착함을 잃지 않고 차분하게 자신의 역량을 발휘함.','차분한 태도로 상황을 정리하여 주변에 안정감을 줌.','진중하게 생각한 뒤 신중하게 행동함.','깊이 몰입하여 높은 완성도의 결과를 만들어 냄.']},
+  {id:'creative', name:'창의·탐구', group:'태도·정서', kw:['창의','아이디어','탐구','궁금','호기심','기획'],
+   adj:['호기심이 많고 탐구심이 깊은','창의적인 아이디어가 풍부한','새로운 관점으로 생각하는','궁금한 것을 끝까지 파고드는'],
+   conn:['호기심이 많고 탐구심이 깊으며','창의적인 아이디어가 풍부하고','새로운 관점으로 생각하며','궁금한 것을 끝까지 파고들며'],
+   np:['깊이 있는 탐구심','창의적인 사고력','새로운 관점으로 바라보는 유연한 사고','끝까지 파고드는 지적 호기심'],
+   A:['수업 시간에 ','과제를 수행할 때 ','학급 행사를 기획할 때 ','궁금한 점이 생기면 ','새로운 활동을 접할 때 '],
+   B:['독창적인 아이디어를 제시하여 활동을 풍성하게 만듦.','스스로 자료를 찾아보며 깊이 있게 탐구함.','익숙한 방식에 머무르지 않고 새로운 방법을 시도함.','다양한 관점에서 질문을 던지며 생각의 폭을 넓힘.','끝까지 파고들어 자신만의 결론을 이끌어 냄.']},
+  /* ── 예술·음악 ── */
+  {id:'expr', name:'음악적 표현력', group:'예술·실기', dept:['음악'], kw:['표현','해석','감성','감정','색채','뉘앙스','음악적','생동감'],
+   adj:['음악을 풍부하게 해석하여 표현하는','음악적 감성이 섬세한','악곡의 분위기를 생동감 있게 전달하는','자신만의 음악적 색깔을 가진'],
+   conn:['음악을 풍부하게 해석하여 표현하고','음악적 감성이 섬세하며','악곡의 분위기를 생동감 있게 전달하고','자신만의 음악적 색깔을 갖추고'],
+   np:['섬세한 음악적 표현력','음악을 통해 감동을 전달하는 능력','자신만의 음악적 해석력','악곡을 살아 숨쉬게 하는 표현 감각'],
+   A:['연주 과정에서 ','악곡을 해석할 때 ','무대에서 ','연습을 거듭하면서 ','곡의 세부 표현을 다듬을 때 '],
+   B:['기술적 완성도 위에 풍부한 감성을 더하여 청중에게 감동을 줌.','악곡의 흐름과 색깔을 세심하게 표현하여 연주에 생명력을 불어넣음.','자신만의 해석을 담아 개성 있는 연주를 선보임.','음악적 의도를 몸짓과 호흡으로 자연스럽게 전달함.','악절마다 다른 색채를 살려 완성도 높은 연주를 보여 줌.']},
+  {id:'stage', name:'무대 역량', group:'예술·실기', dept:['음악','무용'], kw:['무대','공연','발표','연주회','집중','긴장'],
+   adj:['무대에서 안정적인 집중력을 발휘하는','공연 상황에서 긴장을 조절하는','청중과 소통하며 최선을 다하는','무대 위에서 갈고닦은 실력을 발휘하는'],
+   conn:['무대에서 안정적인 집중력을 발휘하고','공연 상황에서 긴장을 조절하며','청중과 소통하며 최선을 다하고','무대 위에서 갈고닦은 실력을 발휘하며'],
+   np:['무대에서 빛을 발하는 공연 역량','안정적인 무대 집중력','청중과 교감하는 연주 능력','공연 상황에서 발휘되는 침착함'],
+   A:['무대에 오를 때마다 ','발표·연주회·공연에서 ','함께하는 무대에서 ','긴장되는 공연 상황에서도 ','공식 발표나 평가 무대에서 '],
+   B:['차분하게 집중하며 연습 때의 실력을 충분히 발휘함.','긴장을 에너지로 바꾸어 한층 완성도 높은 무대를 보여 줌.','청중을 의식하면서도 흔들리지 않는 안정적인 공연을 선보임.','무대 위에서 오히려 더 빛을 발하는 역량을 보여 줌.','끝까지 집중력을 유지하며 감동적인 무대를 완성함.']},
+  {id:'sense', name:'예술적 감수성', group:'예술·실기', dept:['음악','미술','무용'], kw:['감수성','감상','아름다움','예술','성찰'],
+   adj:['예술에 깊은 감수성을 지닌','아름다움을 섬세하게 느끼고 표현하는','예술 작품을 깊이 감상하고 성찰하는','예술적 감각이 뛰어난'],
+   conn:['예술에 깊은 감수성을 지니고','아름다움을 섬세하게 느끼고 표현하며','예술 작품을 깊이 감상하고','예술적 감각이 뛰어나며'],
+   np:['섬세한 예술적 감수성','아름다움을 느끼고 표현하는 예술 감각','깊이 있는 예술적 성찰 능력','풍부한 감성과 예술적 안목'],
+   A:['예술 작품을 접할 때 ','다른 사람의 작품을 감상할 때 ','새로운 작품을 탐구하면서 ','예술 감상 수업에서 ','일상 속 아름다움을 발견할 때 '],
+   B:['작품의 시대적 배경과 감정을 깊이 이해하며 자신의 표현에 녹여 냄.','예술의 세밀한 뉘앙스를 감지하여 자신의 작품에 반영함.','다양한 예술을 폭넓게 감상하며 예술적 안목을 넓혀 감.','아름다움에 감동하는 풍부한 감성을 바탕으로 예술을 대함.','작품 너머의 감정과 이야기를 읽어 내어 자신의 표현에 담아냄.']},
+  {id:'ensemble', name:'앙상블 감각', group:'예술·실기', dept:['음악','무용'], kw:['앙상블','합주','합창','오케스트라','균형','호흡','맞추'],
+   adj:['함께하는 가운데 조화를 이끄는','다른 사람의 표현에 귀 기울이는','앙상블에서 자신의 역할을 정확히 파악하는','함께 만드는 작품 속에서 균형을 맞추는'],
+   conn:['함께하는 가운데 조화를 이끌고','다른 사람의 표현에 귀 기울이며','앙상블에서 자신의 역할을 정확히 파악하고','함께 만드는 작품 속에서 균형을 맞추며'],
+   np:['앙상블 안에서 조화를 만드는 감각','다른 사람과 호흡을 맞추는 능력','함께하는 활동에서 발휘되는 음악적 배려','소리와 움직임의 균형을 조율하는 앙상블 능력'],
+   A:['합주·합동 연습에서 ','앙상블 공연을 준비할 때 ','여럿이 함께하는 무대에서 ','다른 사람과 함께하는 순간마다 ','합창이나 단체 활동에서 '],
+   B:['자신의 표현을 조절하며 전체의 균형을 완성함.','다른 사람의 표현을 경청하며 음악적으로 반응함.','지휘의 의도를 빠르게 파악하고 호흡을 맞춤.','자신의 역할에 충실하면서도 전체에 귀를 열어 둠.','앙상블의 아름다움을 위해 주도와 양보를 적절히 조율함.']},
+  {id:'reflect', name:'자기 성찰', group:'예술·실기', dept:['음악','미술','무용'], kw:['피드백','성찰','돌아보','반성','개선','점검','녹음','영상'],
+   adj:['자신의 작품을 객관적으로 돌아보는','부족한 점을 스스로 찾아 개선하는','피드백을 성장의 발판으로 삼는','끊임없이 자신을 되돌아보며 발전하는'],
+   conn:['자신의 작품을 객관적으로 돌아보고','부족한 점을 스스로 찾아 개선하며','피드백을 성장의 발판으로 삼고','끊임없이 자신을 되돌아보며'],
+   np:['자신의 작품을 돌아보는 성찰 능력','피드백을 성장으로 연결하는 자세','객관적 자기 평가 능력','스스로를 성장시키는 자기 성찰력'],
+   A:['레슨이나 수업 피드백을 받을 때 ','자신의 작품이나 영상을 되돌아볼 때 ','시험이나 발표를 마친 후 ','선생님의 조언을 받을 때마다 ','연습과 무대·작품을 비교할 때 '],
+   B:['자신의 결과물을 냉정하게 분석하고 개선점을 스스로 찾아냄.','선생님의 조언을 겸허히 받아들여 다음 작업에 반영함.','잘된 점과 부족한 점을 균형 있게 평가하며 성장해 나감.','작품이나 영상을 꼼꼼히 확인하고 발전 방향을 스스로 설정함.','피드백을 성장의 기회로 여기고 다음 작업에 적극 반영함.']},
+  /* ── 예술·미술 ── */
+  {id:'form', name:'조형 감각', group:'예술·실기', dept:['미술'], kw:['구도','형태','비율','공간','조형','입체','구성'],
+   adj:['뛰어난 조형 감각을 갖춘','형태와 비율을 정확하게 표현하는','공간과 구성을 균형 있게 다루는','탄탄한 기초 조형 능력을 지닌'],
+   conn:['뛰어난 조형 감각을 갖추고','형태와 비율을 정확하게 표현하며','공간과 구성을 균형 있게 다루고','탄탄한 기초 조형 능력을 지니고'],
+   np:['탄탄한 조형 감각','형태를 정확하게 포착하는 능력','균형 잡힌 공간 구성력','기초가 튼튼한 조형 능력'],
+   A:['소묘나 구성 과제를 수행할 때 ','작품을 계획하고 제작하는 과정에서 ','다양한 조형 재료를 다룰 때 ','입체 작품이나 디자인 과제에서 ','작품의 구도를 잡을 때 '],
+   B:['형태와 비율을 정확하게 표현하여 완성도 높은 작품을 만들어 냄.','구도와 균형감을 살려 안정적이고 세련된 화면을 구성함.','공간을 효과적으로 활용하여 조화로운 작품을 완성함.','기초 조형 능력을 바탕으로 주제를 명확하게 표현함.','형태 묘사에 꼼꼼하게 집중하여 사실감 있는 작품을 완성함.']},
+  {id:'color', name:'색채 감각', group:'예술·실기', dept:['미술'], kw:['색채','색깔','채색','색감','배색','명암','색조'],
+   adj:['섬세한 색채 감각을 지닌','색의 조화와 대비를 능숙하게 다루는','풍부한 색채 표현으로 작품에 생동감을 더하는','배색에 뛰어난 감각을 가진'],
+   conn:['섬세한 색채 감각을 지니고','색의 조화와 대비를 능숙하게 다루며','풍부한 색채 표현으로 작품에 생동감을 더하고','배색에 뛰어난 감각을 가지고'],
+   np:['섬세한 색채 감각','색의 조화를 살리는 배색 능력','풍부한 색 표현력','작품에 생동감을 더하는 색채 활용 능력'],
+   A:['채색 과제를 수행할 때 ','회화 작품을 제작하는 과정에서 ','색채 구성을 계획할 때 ','수채화나 유화 작업을 할 때 ','다양한 색 재료를 활용할 때 '],
+   B:['색의 조화와 대비를 살려 작품의 분위기를 효과적으로 표현함.','풍부한 색채 감각으로 주제의 감정과 분위기를 잘 살려 냄.','세밀한 명암 표현으로 입체감과 사실감을 높임.','한정된 색으로도 풍부한 느낌을 연출하는 배색 능력을 보여 줌.','색의 미묘한 변화를 포착하여 생동감 넘치는 작품을 완성함.']},
+  {id:'observ', name:'관찰력', group:'예술·실기', dept:['미술'], kw:['관찰','세밀','묘사','스케치','드로잉','포착'],
+   adj:['대상을 세밀하게 관찰하는','관찰한 것을 사실감 있게 표현하는','사물의 디테일을 놓치지 않는','예리한 눈으로 대상을 포착하는'],
+   conn:['대상을 세밀하게 관찰하고','관찰한 것을 사실감 있게 표현하며','사물의 디테일을 놓치지 않고','예리한 눈으로 대상을 포착하며'],
+   np:['섬세한 관찰력','대상을 정확하게 포착하는 눈','사실감 있는 묘사력','예리한 시각적 감지 능력'],
+   A:['정물이나 인물 드로잉에서 ','자연이나 사물을 관찰하여 그릴 때 ','스케치나 사생 과제를 수행할 때 ','주변 환경을 작품에 담을 때 ','참고 자료를 보고 묘사할 때 '],
+   B:['대상의 형태와 질감을 세밀하게 관찰하여 사실감 있게 묘사함.','작은 디테일도 놓치지 않고 꼼꼼하게 표현하여 완성도를 높임.','예리한 관찰력을 바탕으로 대상의 특징을 생생하게 담아냄.','관찰을 통해 발견한 아름다움을 자신만의 시각으로 표현함.','대상을 여러 각도에서 살펴보고 가장 효과적인 구도를 찾아냄.']},
+  {id:'artwork', name:'작품 몰입', group:'예술·실기', dept:['미술'], kw:['완성','집중','몰두','정성','꼼꼼','마무리','완성도'],
+   adj:['작품에 깊이 몰입하여 완성도를 높이는','끝까지 정성을 다하는','작품 하나하나에 성실하게 임하는','세부 표현까지 놓치지 않는'],
+   conn:['작품에 깊이 몰입하여 완성도를 높이고','끝까지 정성을 다하며','작품 하나하나에 성실하게 임하고','세부 표현까지 놓치지 않으며'],
+   np:['작품에 몰입하는 집중력','완성도를 향한 성실한 노력','끝까지 정성을 다하는 창작 태도','세부까지 살피는 작품 완성 능력'],
+   A:['작품 제작 과정에서 ','장시간 집중이 필요한 과제에서 ','마무리 단계에 접어들었을 때 ','여러 과제가 겹치는 상황에서도 ','시간이 오래 걸리는 작업에서 '],
+   B:['완성될 때까지 작품에 깊이 몰입하여 높은 완성도를 이끌어 냄.','세부 표현 하나하나에 정성을 기울여 완성도를 높임.','시간이 걸리더라도 포기하지 않고 끝까지 작품을 다듬음.','과정을 소홀히 하지 않고 단계마다 꼼꼼하게 작품을 완성해 냄.','집중력을 잃지 않고 긴 작업 시간 동안 최선을 다함.']},
+  /* ── 예술·무용 ── */
+  {id:'bodyexpr', name:'신체 표현력', group:'예술·실기', dept:['무용'], kw:['몸','동작','표현','신체','움직임','몸짓'],
+   adj:['몸으로 감정과 이야기를 표현하는','신체를 통해 음악과 하나가 되는','움직임에 감성을 담는','몸의 언어로 작품을 전달하는'],
+   conn:['몸으로 감정과 이야기를 표현하고','신체를 통해 음악과 하나가 되며','움직임에 감성을 담고','몸의 언어로 작품을 전달하며'],
+   np:['섬세한 신체 표현력','몸으로 감동을 전달하는 능력','움직임에 감성을 담는 표현 감각','신체를 통한 예술적 소통 능력'],
+   A:['무용 수업이나 연습에서 ','작품 발표나 무대에서 ','안무를 익히고 표현할 때 ','음악에 맞추어 움직일 때 ','즉흥 표현 활동에서 '],
+   B:['기술적 완성도 위에 풍부한 감성을 더하여 보는 이에게 감동을 줌.','음악의 흐름에 몸을 맡겨 자연스럽고 아름다운 움직임을 만들어 냄.','세밀한 손끝과 시선 처리로 작품의 완성도를 높임.','몸짓 하나하나에 의미를 담아 작품의 메시지를 전달함.','표현 의도를 정확히 이해하고 몸으로 생생하게 구현함.']},
+  {id:'rhythm', name:'리듬감', group:'예술·실기', dept:['무용'], kw:['리듬','박자','음악','템포','박','음감'],
+   adj:['뛰어난 리듬감을 지닌','음악의 흐름을 몸으로 자연스럽게 표현하는','박자와 템포를 정확하게 느끼는','음악과 동작이 하나가 되는'],
+   conn:['뛰어난 리듬감을 지니고','음악의 흐름을 몸으로 자연스럽게 표현하며','박자와 템포를 정확하게 느끼고','음악과 동작이 하나가 되며'],
+   np:['음악을 몸으로 느끼는 뛰어난 리듬감','박자와 흐름을 살리는 음악적 감각','음악과 움직임을 연결하는 능력','음감과 리듬감이 조화로운 무용 감각'],
+   A:['음악에 맞추어 동작할 때 ','새로운 안무를 익힐 때 ','박자를 맞추어야 하는 활동에서 ','음악의 분위기가 바뀌는 순간에 ','단체 무용 연습에서 '],
+   B:['음악의 박자와 흐름을 정확하게 포착하여 동작에 자연스럽게 녹여 냄.','리듬의 미묘한 변화도 감지하여 움직임에 반영함.','음악이 바뀌는 지점에서 자연스럽게 동작을 전환함.','강약과 속도의 변화를 살려 음악과 조화로운 무대를 만듦.','리듬감을 바탕으로 안무의 의도를 정확하게 표현함.']},
+  {id:'choreo', name:'안무 감각', group:'예술·실기', dept:['무용'], kw:['안무','동선','구성','즉흥','창작','움직임 구성'],
+   adj:['동작과 공간을 창의적으로 구성하는','안무의 의도를 빠르게 파악하는','움직임의 흐름을 자연스럽게 연결하는','창의적인 안무 감각을 지닌'],
+   conn:['동작과 공간을 창의적으로 구성하고','안무의 의도를 빠르게 파악하며','움직임의 흐름을 자연스럽게 연결하고','창의적인 안무 감각을 지니고'],
+   np:['창의적인 안무 구성 능력','동작의 흐름을 연결하는 감각','공간과 움직임을 조율하는 능력','즉흥적으로도 자연스러운 안무 감각'],
+   A:['창작 무용 과제를 수행할 때 ','새로운 안무를 짤 때 ','즉흥 표현 활동에서 ','팀 무용의 동선을 구성할 때 ','안무가의 의도를 익히는 과정에서 '],
+   B:['동작과 동작 사이를 자연스럽게 연결하여 흐름 있는 안무를 만들어 냄.','주제에 맞는 움직임을 창의적으로 구성하여 작품을 완성함.','공간을 효과적으로 활용하며 동선을 구성하는 감각을 보여 줌.','안무의 의도를 빠르게 파악하고 자신만의 해석으로 표현함.','즉흥적으로도 주제에 맞는 자연스러운 움직임을 창안해 냄.']},
+];
+const TMAP = Object.fromEntries(TRAITS.map(t => [t.id, t]));
+const GROUPS = ['공동체', '자기관리', '태도·정서', '예술·실기'];
+const DEPT_ARTS_LABEL = {'음악':'예술·음악','미술':'예술·미술','무용':'예술·무용'};
+const MAJOR_OPTIONS = {
+  '음악': ['피아노','성악','작곡','바이올린','비올라','첼로','콘트라베이스','플루트','오보에','클라리넷','바순','색소폰','호른','트럼펫','트롬본','튜바','타악기','하프','클래식 기타'],
+  '미술': ['한국화','서양화','조소','디자인','판화','사진','도예','공예','영상·미디어'],
+  '무용': ['한국무용','발레','현대무용','재즈댄스','한국창작무용','스포츠무용'],
+};
+function detectDept(name){ return /미술/.test(name) ? '미술' : /무용/.test(name) ? '무용' : '음악'; }
+function updateMajorDatalist(){
+  const dl = $('dlMajor'); if(!dl) return;
+  dl.innerHTML = (MAJOR_OPTIONS[S.neis?.dept || '음악'] || []).map(o => `<option>${esc(o)}</option>`).join('');
+}
+
+const INTRO2 = [(c, a) => `${c} ${a} 학생임.`, (c, a) => `${c} ${a} 모습이 돋보이는 학생임.`, (c, a) => `${c} ${a} 태도가 인상적인 학생임.`];
+const INTRO1 = [a => `${a} 학생임.`, a => `${a} 모습이 돋보이는 학생임.`, a => `${a} 태도가 인상적인 학생임.`, a => `평소 ${a} 학생으로 주변의 신뢰를 받음.`];
+const EVAL_LEAD = ['이러한 모습에서 ', '이를 통해 ', '이 과정에서 ', ''];
+const EVAL_PRED = [np => `${josa(np,'을','를')} 엿볼 수 있음.`, np => `${josa(np,'이','가')} 돋보임.`, np => `${josa(np,'을','를')} 잘 보여 줌.`, np => `${josa(np,'이','가')} 잘 드러남.`];
+
+const MAJOR_BY_DEPT = {
+  '음악': {
+    A: m => [`${m} 전공자로서 `, `${josa(m,'을','를')} 전공하는 학생으로서 `, `${m} 전공 학생답게 `],
+    B: ['매일 꾸준히 연습하며 ', '기본기를 탄탄하게 다지며 ', '자신의 연주를 녹음하여 객관적으로 점검하며 ', '어려운 곡에도 포기하지 않고 도전하며',
+        '선생님의 조언을 적극적으로 받아들이며 ', '곡의 배경과 작곡가의 의도를 스스로 탐구하며 ', '부족한 부분을 반복 연습으로 보완하며'],
+    C: ['표현력을 꾸준히 넓혀 감.', '연주 실력을 한층 향상시킴.', '음악적 완성도를 높여 감.', '무대에서 안정적인 연주를 선보임.',
+        '전공에 대한 깊은 열정을 보여 줌.', '자신만의 음악적 색깔을 찾아 감.', '눈에 띄는 성장을 이루어 냄.'],
+  },
+  '미술': {
+    A: m => [`${m} 전공자로서 `, `${josa(m,'을','를')} 전공하는 학생으로서 `, `${m} 분야를 전공하는 학생답게 `],
+    B: ['꾸준한 소묘와 채색 연습으로 기초를 다지며 ', '작품의 콘셉트를 먼저 구상한 뒤 섬세하게 표현하며 ', '다양한 재료와 기법을 직접 탐구하며 ',
+        '완성도를 높이기 위해 끝까지 작품에 몰두하며 ', '자신의 작품을 비판적으로 돌아보고 발전 방향을 찾으며 ',
+        '새로운 표현 방식을 적극적으로 시도하며 ', '작가의 의도와 시대적 맥락을 스스로 탐구하며 '],
+    C: ['조형 능력을 꾸준히 발전시킴.', '자신만의 표현 방식을 찾아 나감.', '작품 완성도를 높여 감.',
+        '예술적 역량을 꾸준히 키워 감.', '창의적인 조형 세계를 넓혀 감.', '눈에 띄는 성장을 이루어 냄.'],
+  },
+  '무용': {
+    A: m => [`${m} 전공자로서 `, `${josa(m,'을','를')} 전공하는 학생으로서 `, `${m} 전공 학생답게 `],
+    B: ['기초 체력과 테크닉 훈련을 꾸준히 이어 가며 ', '동작의 정확성과 표현력을 함께 연마하며 ', '거울 앞에서 자신의 동작을 꼼꼼히 점검하며 ',
+        '안무의 의도를 깊이 이해하고 몸으로 구현하며 ', '호흡과 리듬을 의식하며 훈련에 임하며 ',
+        '선생님의 교정을 즉각 반영하며 ', '부족한 동작을 반복 연습으로 보완하며'],
+    C: ['무용 실력을 꾸준히 향상시킴.', '자신만의 무대 표현을 찾아 나감.', '신체 표현력을 한층 발전시킴.',
+        '예술가로서의 역량을 키워 나감.', '완성도 높은 무대를 만들어 냄.', '눈에 띄는 성장을 이루어 냄.'],
+  },
+};
+const isLeader = r => /회장|반장|대표/.test(r);
+const ROLE_LEAD = {
+  A: r => [`학급 ${euro(r)}서 `, `${euro(r)} 선출되어 `, `${euro(r)}서 한 해 동안 `],
+  B: ['학급의 의견을 모아 전달하는 데 앞장서며 ', '학급 회의를 원활하게 이끌며 ', '선생님과 친구들 사이의 소통을 도우며 ', '행사 준비 과정에서 역할을 나누고 조율하며 '],
+  C: ['리더십을 발휘함.', '학급 공동체의 화합을 이끎.', '친구들에게 신뢰받는 리더로 성장함.', '모범적인 태도로 학급의 본보기가 됨.'],
+};
+const ROLE_GEN = {
+  A: r => /역할|담당|부장|도우미/.test(r)
+    ? [`학급에서 ${josa(r,'을','를')} 맡아 `, `${josa(r,'을','를')} 맡아 `, `1인 1역으로 ${josa(r,'을','를')} 맡아 `]
+    : [`학급에서 ${r} 역할을 맡아 `, `${josa(r,'을','를')} 맡아 `, `1인 1역으로 ${josa(r,'을','를')} 맡아 `],
+  B: ['하루도 빠짐없이 성실하게 수행하며 ', '책임감 있게 임무를 다하며 ', '묵묵히 맡은 일을 해내며 ', '친구들이 불편하지 않도록 세심하게 챙기며 '],
+  C: ['학급 운영에 크게 기여함.', '친구들의 신뢰를 얻음.', '공동체에 대한 책임 의식을 보여 줌.', '쾌적한 학급 환경을 만드는 데 도움을 줌.'],
+};
+const CLOSE = {
+  X: ['지금처럼 꾸준히 노력한다면 ', '자신의 강점을 잘 살려 나간다면 ', '현재의 성실한 자세를 이어 간다면 ', '꾸준한 노력과 열정을 바탕으로 '],
+  Y: ['앞으로 더욱 크게 성장할 것으로 기대됨.', '자신의 꿈을 향해 한 걸음씩 나아갈 것으로 기대됨.', '공동체에 꼭 필요한 사람으로 성장할 것으로 기대됨.',
+      '자신의 분야에서 더 큰 발전을 이룰 것으로 기대됨.', '주변에 긍정적인 영향을 주는 사람으로 성장할 것으로 기대됨.',
+      '더 넓은 무대에서 자신의 역량을 펼칠 것으로 기대됨.', '앞으로의 성장이 더욱 기대되는 학생임.'],
+};
+
+/* 기재 금지·주의 표현 (나이스 기재요령 기준 — 확인용 경고, 자동 삭제하지 않음) */
+const FORBID = [
+  [/콩쿠르|콩쿨|경연\s*대회|대회/, '대회 관련(교외 대회는 기재 불가)'],
+  [/수상|입상|대상|금상|은상|동상|우수상|장려상|[0-9]+\s*위(?![가-힣])/, '수상 실적'],
+  [/자격증|TOEIC|토익|토플|TOEFL|TEPS|텝스|HSK|JLPT|어학\s*시험|급\s*취득/i, '자격증·어학시험'],
+  [/대학교|대학원|[가-힣]+대학(?![생교원])/, '대학명'],
+  [/부모|아버지|어머니|아빠|엄마|가정\s*형편|부모님의?\s*직업/, '부모·가정 배경'],
+  [/해외|어학연수|유학/, '해외 활동'],
+  [/논문|특허|출판|저서/, '논문·특허·출판'],
+  [/장학금|장학생/, '장학금'],
+  [/학원|과외|레슨|사교육/, '사교육 관련'],
+  [/\(주\)|주식회사|재단법인/, '기관·상호명'],
+];
+const NEGATIVE = /산만|불성실|게으|나태|무단|버릇없|문제아|폭력|거짓말|반항|무기력|불량|집중력이 부족/;
+
+/* ---------------- 상태 ---------------- */
+const SETTINGS_KEY = 'haengteukWriter_settings_v1';
+const STORE_PREFIX = 'haengteukWriter_data_v1|';
+const S = {
+  neis: null, students: [], sel: 0,
+  settings: {limit: 500, minLen: 300, majorOn: true, evalOn: true, closeOn: true},
+};
+function loadSettings(){ try{ Object.assign(S.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); }catch(e){} }
+function saveSettings(){ try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(S.settings)); }catch(e){} }
+
+function newStudent(o){
+  return Object.assign({r: 0, no: '', name: '', existing: '', major: '', role: '', traits: [],
+    eps: [{text: '', trait: ''}, {text: '', trait: ''}, {text: '', trait: ''}],
+    growth: '', extra: '', overwrite: false, seed: 0, text: '', edited: false, info: {}, _frags: [], _tails: []}, o);
+}
+const FIELDS = ['major', 'role', 'traits', 'eps', 'growth', 'extra', 'overwrite', 'seed', 'text', 'edited'];
+const skey = s => `${s.no}|${s.name}`;
+function storeKey(){ const n = S.neis; return STORE_PREFIX + [n.year, n.grade, n.cls].join('-'); }
+let saveTimer = null;
+function saveStore(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    if(!S.neis) return;
+    const data = {};
+    for(const s of S.students){ if(!hasInput(s) && !s.edited && !s.overwrite) continue; const o = {}; for(const f of FIELDS) o[f] = s[f]; data[skey(s)] = o; }
+    try{ localStorage.setItem(storeKey(), JSON.stringify(data)); }catch(e){ console.warn(e); }
+  }, 400);
+}
+function loadStore(){
+  let data = {};
+  try{ data = JSON.parse(localStorage.getItem(storeKey()) || '{}'); }catch(e){}
+  let n = 0;
+  for(const s of S.students){
+    const o = data[skey(s)] || Object.entries(data).find(([k]) => k.split('|')[1] === s.name)?.[1];
+    if(!o) continue;
+    for(const f of FIELDS) if(o[f] !== undefined) s[f] = o[f];
+    while(s.eps.length < 3) s.eps.push({text: '', trait: ''});
+    n++;
+  }
+  return n;
+}
+
+/* ---------------- 중복 검사 (자율활동 작성기와 같은 규칙) ----------------
+   나이스 검사기처럼 문장을 나눠 14자 이상만 비교. REG: 문장 → 그 문장을 쓴 학생 번호 */
+function fragments(text){
+  return String(text || '').split(/(?<=[.!?요다음함임줌됨])\s+|\n+/).map(s => s.replace(/\s+/g, ' ').trim()).filter(s => nchars(s) >= 14);
+}
+const REG = new Map(), TREG = new Map();
+let CROSS_REG = new Set();
+
+function loadCrossClassReg(){
+  CROSS_REG = new Set();
+  const n = S.neis;
+  const prefix = STORE_PREFIX + [n.year, n.grade].join('-') + '-';
+  const ownKey = storeKey();
+  for(let i = 0; i < localStorage.length; i++){
+    const k = localStorage.key(i);
+    if(!k || !k.startsWith(prefix) || k === ownKey) continue;
+    try{
+      const data = JSON.parse(localStorage.getItem(k) || '{}');
+      for(const s of Object.values(data)) for(const f of fragments(s.text || '')) CROSS_REG.add(f);
+    }catch(e){}
+  }
+}
+function crossClashes(text){ let n = 0; for(const f of fragments(text)) if(CROSS_REG.has(f)) n++; return n; }
+function regAdd(stu, text){
+  stu._frags = fragments(text);
+  for(const f of stu._frags){ if(!REG.has(f)) REG.set(f, new Set()); REG.get(f).add(stu.no); }
+}
+function regTails(stu, tails){
+  stu._tails = tails;
+  for(const t of tails){ if(!TREG.has(t)) TREG.set(t, new Set()); TREG.get(t).add(stu.no); }
+}
+function regRemove(stu){
+  for(const f of (stu._frags || [])){ const s = REG.get(f); if(s){ s.delete(stu.no); if(!s.size) REG.delete(f); } }
+  for(const t of (stu._tails || [])){ const s = TREG.get(t); if(s){ s.delete(stu.no); if(!s.size) TREG.delete(t); } }
+  stu._frags = []; stu._tails = [];
+}
+const others = (set, no) => set ? [...set].filter(x => x !== no).length : 0;
+function clashes(text, no){ let n = 0; for(const f of fragments(text)) if(others(REG.get(f), no)) n++; return n; }
+function dupList(stu){ return (stu._frags || []).filter(f => others(REG.get(f), stu.no)); }
+function hashStr(str){ let h = 2166136261; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const shuffled = (arr, seed) => arr.map((v, i) => [hashStr(seed + '|' + i), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+
+/* ---------------- 문장 만들기 ---------------- */
+const epText = e => String(e && e.text || '').trim();
+function hasInput(s){
+  return s.traits.length || s.major.trim() || s.role.trim() || s.eps.some(epText) || s.growth.trim() || s.extra.trim();
+}
+const keeps = s => !!s.existing && !s.overwrite;
+
+/* 일화마다 평가 문장에 쓸 특성 정하기: 직접 고른 것 > 선택 특성 중 낱말이 맞는 것 > 전체 특성 중 낱말이 맞는 것 > 아직 안 쓴 선택 특성 */
+function linkEpisodes(stu){
+  const used = new Set(), out = [];
+  const sel = stu.traits.map(id => TMAP[id]).filter(Boolean);
+  const hit = (t, txt) => t.kw.some(k => txt.includes(k));
+  stu.eps.forEach((e, i) => {
+    const txt = epText(e);
+    if(!txt){ out[i] = null; return; }
+    let t = null, auto = true;
+    if(e.trait === 'none'){ out[i] = {t: null, auto: false}; return; }
+    if(e.trait && TMAP[e.trait]){ t = TMAP[e.trait]; auto = false; }
+    if(!t) t = sel.find(x => !used.has(x.id) && hit(x, txt));
+    if(!t) t = TRAITS.find(x => !used.has(x.id) && hit(x, txt));
+    if(!t) t = sel.find(x => !used.has(x.id));
+    if(t) used.add(t.id);
+    out[i] = {t, auto};
+  });
+  return out;
+}
+
+function pieces(stu){
+  const out = [];
+  const tr = stu.traits.map(id => TMAP[id]).filter(Boolean);
+  const set = S.settings;
+  if(tr.length){
+    const c = [];
+    if(tr.length >= 2){
+      for(const cn of tr[0].conn) for(const ad of tr[1].adj) for(const f of INTRO2){ const t = f(cn, ad); c.push({t, tail: t}); }
+    } else {
+      for(const ad of tr[0].adj) for(const f of INTRO1){ const t = f(ad); c.push({t, tail: t}); }
+    }
+    out.push({key: 'intro', kind: 'intro', prio: 6, order: 1, label: '첫 문장(특성 요약)', cands: c});
+  }
+  const major = stu.major.trim();
+  if(set.majorOn && major){
+    const c = [];
+    const MD = MAJOR_BY_DEPT[S.neis?.dept || '음악'] || MAJOR_BY_DEPT['음악'];
+    for(const a of MD.A(major)) for(const b of MD.B) for(const d of MD.C) c.push({t: a + b + d, tail: b + d});
+    out.push({key: 'major', kind: 'major', prio: 4, order: 2, label: '전공 문장', cands: c});
+  }
+  const role = stu.role.trim();
+  if(role){
+    const P = isLeader(role) ? ROLE_LEAD : ROLE_GEN, c = [];
+    for(const a of P.A(role)) for(const b of P.B) for(const d of P.C) c.push({t: a + b + d, tail: b + d});
+    out.push({key: 'role', kind: isLeader(role) ? 'roleL' : 'roleG', prio: 5, order: 3, label: '역할 문장', cands: c});
+  }
+  const links = linkEpisodes(stu);
+  const linked = new Set();
+  stu.eps.forEach((e, i) => {
+    const txt = epText(e); if(!txt) return;
+    out.push({key: 'ep' + i, prio: 0, order: 4 + i * 0.1, label: `일화 ${i + 1}`, fixed: toSentences(txt)});
+    const L = links[i];
+    if(L && L.t){
+      linked.add(L.t.id);
+      if(set.evalOn){
+        const c = [];
+        for(const np of L.t.np) for(const p of EVAL_PRED) for(const lead of EVAL_LEAD){ const body = p(np); c.push({t: lead + body, tail: body}); }
+        out.push({key: 'ev' + i, kind: 'eval:' + L.t.id, prio: 3, order: 4 + i * 0.1 + 0.05, label: `일화 ${i + 1} 평가 문장`, cands: c});
+      }
+    }
+  });
+  tr.filter(t => !linked.has(t.id)).forEach((t, k) => {
+    const c = [];
+    for(const a of t.A) for(const b of t.B) c.push({t: a + b, tail: b});
+    out.push({key: 'd:' + t.id, kind: 'desc:' + t.id, prio: 2, order: 5 + k * 0.1, label: `'${t.name}' 설명 문장`, cands: c});
+  });
+  if(stu.growth.trim()) out.push({key: 'growth', prio: 0, order: 6, label: '성장·변화', fixed: toSentences(stu.growth)});
+  if(stu.extra.trim()) out.push({key: 'extra', prio: 0, order: 7, label: '추가 문장', fixed: toSentences(stu.extra)});
+  if(set.closeOn && out.length){
+    const xs = [...CLOSE.X, ...(tr[0] ? tr[0].np.map(np => `${josa(np,'을','를')} 바탕으로 `) : [])], c = [];
+    for(const x of xs) for(const y of CLOSE.Y) c.push({t: x + y, tail: x + y});
+    out.push({key: 'close', kind: 'close', prio: 1, order: 8, label: '마무리 문장', cands: c});
+  }
+  return out.sort((a, b) => a.order - b.order);
+}
+
+/* 후보 중 고르기: ① 다른 학생과 같은 문장이 없고 ② 같은 뒷부분을 쓴 학생이 적은 것. 학생·seed마다 순서를 섞음 */
+function pick(p, stu){
+  let best = null, bs = Infinity;
+  for(const c of shuffled(p.cands, `${S.neis.cls}|${stu.no}|${stu.seed}|${p.key}`)){
+    const sc = clashes(c.t, stu.no) * 1000 + crossClashes(c.t) * 100 + others(TREG.get(p.kind + '|' + c.tail), stu.no);
+    if(sc < bs){ bs = sc; best = c; if(sc === 0) break; }
+  }
+  return best;
+}
+const overLimit = t => nchars(t) > S.settings.limit || nbytes(t) > S.settings.limit * 3;
+function fit(ps, stu){
+  const st = ps.map(p => {
+    if(p.fixed != null) return {...p, text: p.fixed, on: true};
+    const c = pick(p, stu); return {...p, text: c ? c.t : '', tail: c ? c.tail : null, on: !!c};
+  });
+  const join = () => st.filter(s => s.on && s.text).map(s => s.text).join(' ');
+  const order = st.filter(s => s.prio > 0).sort((a, b) => a.prio - b.prio || b.order - a.order);
+  for(const s of order){ if(!overLimit(join())) break; s.on = false; }
+  return {body: join(), dropped: st.filter(s => !s.on).map(s => s.label),
+    tails: st.filter(s => s.on && s.tail != null).map(s => s.kind + '|' + s.tail)};
+}
+
+function finalText(stu){ return keeps(stu) ? stu.existing : (stu.text || ''); }
+function checkWords(text){
+  const w = [];
+  for(const [re, label] of FORBID){ const m = text.match(re); if(m) w.push(`${label}: "${m[0]}"`); }
+  const n = text.match(NEGATIVE); if(n) w.push(`부정적 표현: "${n[0]}" — 성장 중심 표현으로 바꾸는 것을 권장`);
+  return w;
+}
+function generate(stu){
+  regRemove(stu);
+  stu.info = {dropped: []};
+  if(keeps(stu)){ stu.info.kept = true; }
+  else if(!stu.edited){
+    if(hasInput(stu)){
+      const f = fit(pieces(stu), stu);
+      stu.text = f.body; stu.info.dropped = f.dropped;
+      regTails(stu, f.tails);
+    } else stu.text = '';
+  }
+  const t = finalText(stu);
+  stu.info.warns = checkWords(t);
+  regAdd(stu, t);
+}
+/* 전체: 고칠 수 없는 글(기존 내용 유지·직접 고친 글)을 먼저 등록한 뒤 번호순으로 */
+function generateAll(){
+  REG.clear(); TREG.clear();
+  for(const s of S.students){ s._frags = []; s._tails = []; if(keeps(s) || s.edited) regAdd(s, finalText(s)); }
+  for(const s of S.students) generate(s);
+}
+
+/* ---------------- 엑셀 ---------------- */
+async function readBook(file){ return XLSX.read(await file.arrayBuffer(), {type: 'array', cellDates: false}); }
+/* 나이스 파일은 시트 범위 정보가 'A1'로만 적혀 있어 실제 칸 범위로 다시 계산 */
+function fixRef(ws){
+  let r1 = 0, c1 = 0, any = false;
+  for(const k of Object.keys(ws)){
+    if(k[0] === '!') continue;
+    const a = XLSX.utils.decode_cell(k); any = true;
+    if(a.r > r1) r1 = a.r; if(a.c > c1) c1 = a.c;
+  }
+  for(const m of (ws['!merges'] || [])){ if(m.e.r > r1) r1 = m.e.r; if(m.e.c > c1) c1 = m.e.c; }
+  if(any) ws['!ref'] = XLSX.utils.encode_range({s: {r: 0, c: 0}, e: {r: r1, c: c1}});
+}
+function sheetGrid(ws){
+  if(!ws || !ws['!ref']) return {g: [], r0: 0};
+  const R = XLSX.utils.decode_range(ws['!ref']);
+  const g = [];
+  for(let r = R.s.r; r <= R.e.r; r++){
+    const row = [];
+    for(let c = 0; c <= R.e.c; c++){ const cell = ws[XLSX.utils.encode_cell({r, c})]; row.push(cell ? String(cell.w != null ? cell.w : (cell.v ?? '')).trim() : ''); }
+    g.push(row);
+  }
+  return {g, r0: R.s.r};
+}
+function parseNeis(wb){
+  const sheetName = wb.SheetNames[0], ws = wb.Sheets[sheetName];
+  fixRef(ws);
+  const {g, r0} = sheetGrid(ws);
+  const hdr = g.findIndex(row => row.some(v => nospace(v) === '성명') && row.some(v => /종합의견/.test(v)));
+  if(hdr < 0) throw new Error('"성명"과 "행동특성 및 종합의견" 머리글을 찾지 못했습니다. 나이스에서 내려받은 행동특성및종합의견 양식인지 확인해 주세요.');
+  const H = g[hdr].map(nospace);
+  const col = {name: H.indexOf('성명'), no: H.indexOf('번호'), text: H.findIndex(v => /종합의견/.test(v)),
+    year: H.indexOf('학년도'), grade: H.indexOf('학년'), cls: H.indexOf('반')};
+  const students = [];
+  for(let i = hdr + 1; i < g.length; i++){
+    const row = g[i]; if(!row[col.name]) continue;
+    students.push(newStudent({r: r0 + i, no: col.no >= 0 ? normNo(row[col.no]) : String(students.length + 1), name: row[col.name].trim(), existing: (row[col.text] || '').trim()}));
+  }
+  if(!students.length) throw new Error('학생 행이 없습니다.');
+  const first = g[hdr + 1] || [];
+  return {sheetName, colText: col.text, students,
+    year: col.year >= 0 ? first[col.year] : '', grade: col.grade >= 0 ? first[col.grade] : '', cls: col.cls >= 0 ? first[col.cls] : ''};
+}
+
+const INPUT_HEAD = ['번호', '성명', '전공(실기)', '역할', '특성(쉼표로 구분)', '일화1', '일화2', '일화3', '성장·변화', '추가 문장(그대로 넣기)', '기존 내용 대신 새로 작성(O)', '결과(참고용)', '글자 수'];
+function exportInput(){
+  const rows = [INPUT_HEAD];
+  for(const s of S.students){
+    const t = finalText(s);
+    rows.push([s.no, s.name, s.major, s.role, s.traits.map(id => TMAP[id]?.name).filter(Boolean).join(', '),
+      s.eps[0].text, s.eps[1].text, s.eps[2].text, s.growth, s.extra, s.overwrite ? 'O' : '', t, nchars(t)]);
+  }
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:5},{wch:9},{wch:10},{wch:12},{wch:22},{wch:36},{wch:36},{wch:36},{wch:30},{wch:30},{wch:10},{wch:80},{wch:7}];
+  const dept = S.neis?.dept || '음악';
+  const help = [['특성으로 쓸 수 있는 이름 (쉼표로 구분, 앞의 두 개가 첫 문장에 들어감)'], ...GROUPS.map(g => {
+    const displayG = g === '예술·실기' ? (DEPT_ARTS_LABEL[dept] || g) : g;
+    const names = TRAITS.filter(t => t.group === g && (!t.dept || t.dept.includes(dept))).map(t => t.name).join(', ');
+    return names ? [displayG + ': ' + names] : null;
+  }).filter(Boolean),
+    [''], ['일화·성장은 "모둠 과제에서 소외된 친구를 먼저 챙김"처럼 짧게 써도 됩니다. "~했다"로 써도 "~함"으로 바꿔 줍니다.'],
+    ['결과·글자 수 열은 참고용이며, 다시 올릴 때는 읽지 않습니다.']];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '입력표');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(help), '도움말');
+  const n = S.neis;
+  XLSX.writeFile(wb, `행동특성_입력표_${n.grade || ''}학년_${n.cls || ''}반.xlsx`);
+}
+function traitByName(w){
+  const k = nospace(w);
+  return TRAITS.find(t => nospace(t.name) === k || t.name.split('·').some(p => p === k)) || null;
+}
+function importInput(wb){
+  const ws = wb.Sheets[wb.SheetNames.find(n => /입력/.test(n)) || wb.SheetNames[0]];
+  fixRef(ws);
+  const {g} = sheetGrid(ws);
+  const hdr = g.findIndex(row => row.some(v => nospace(v) === '성명'));
+  if(hdr < 0) throw new Error('"성명" 머리글을 찾지 못했습니다.');
+  const H = g[hdr].map(nospace);
+  const ci = re => H.findIndex(v => re.test(v));
+  const col = {no: H.indexOf('번호'), name: H.indexOf('성명'), major: ci(/^전공/), role: ci(/^역할/), traits: ci(/^특성/),
+    e1: ci(/^일화1/), e2: ci(/^일화2/), e3: ci(/^일화3/), growth: ci(/^성장/), extra: ci(/^추가/), ow: ci(/새로작성/)};
+  let n = 0; const miss = [], badT = new Set();
+  for(let i = hdr + 1; i < g.length; i++){
+    const row = g[i], name = (row[col.name] || '').trim(); if(!name) continue;
+    const no = col.no >= 0 ? normNo(row[col.no]) : '';
+    const s = S.students.find(x => x.name === name && (!no || x.no === no)) || S.students.find(x => x.name === name);
+    if(!s){ miss.push(name); continue; }
+    const v = c => c >= 0 ? (row[c] || '').trim() : '';
+    s.major = v(col.major); s.role = v(col.role);
+    s.traits = [];
+    for(const w of v(col.traits).split(/[,，、/\n]+/).map(x => x.trim()).filter(Boolean)){
+      const t = traitByName(w); if(t){ if(!s.traits.includes(t.id)) s.traits.push(t.id); } else badT.add(w);
+    }
+    s.eps = [v(col.e1), v(col.e2), v(col.e3)].map((text, k) => ({text, trait: (s.eps[k] && s.eps[k].text === text) ? s.eps[k].trait : ''}));
+    s.growth = v(col.growth); s.extra = v(col.extra);
+    if(col.ow >= 0) s.overwrite = /^(o|O|ㅇ|예|1|y)/.test(v(col.ow));
+    s.edited = false; n++;
+  }
+  return {n, miss, badT: [...badT]};
+}
+function exportNeis(){
+  const over = S.students.filter(s => overLimit(finalText(s)));
+  const empty = S.students.filter(s => !finalText(s));
+  const dups = S.students.filter(s => dupList(s).length);
+  const lines = [];
+  if(over.length) lines.push(`· 글자 수 초과 ${over.length}명: ${over.map(s => s.name).join(', ')}`);
+  if(dups.length) lines.push(`· 다른 학생과 같은 문장이 있는 학생 ${dups.length}명: ${dups.map(s => s.name).join(', ')}`);
+  if(empty.length) lines.push(`· 내용이 비어 있는 학생 ${empty.length}명 (빈칸으로 저장됨)`);
+  if(lines.length && !confirm('저장 전에 확인해 주세요.\n\n' + lines.join('\n') + '\n\n그래도 저장할까요?')) return;
+  const ws = S.neis.wb.Sheets[S.neis.sheetName];
+  for(const s of S.students){
+    const addr = XLSX.utils.encode_cell({r: s.r, c: S.neis.colText});
+    const t = finalText(s);
+    if(t) ws[addr] = {t: 's', v: t}; else delete ws[addr];
+  }
+  fixRef(ws);
+  const base = S.neis.name.replace(/\.(xlsx|xls)$/i, '');
+  XLSX.writeFile(S.neis.wb, `${base}_작성완료.xlsx`, {bookType: 'xlsx'});
+}
+
+/* ---------------- 화면 ---------------- */
+function msg(list){ $('msgs').innerHTML = list.map(([c, t]) => `<li class="${c}">${t}</li>`).join(''); }
+const cur = () => S.students[S.sel];
+
+function stateOf(s){
+  const t = finalText(s);
+  if(keeps(s)) return {dot: 'kept', tag: ['gray', '기존 유지']};
+  if(!t) return {dot: 'empty', tag: ['gray', '미입력']};
+  if(overLimit(t)) return {dot: 'bad', tag: ['err', '초과']};
+  if(dupList(s).length) return {dot: 'bad', tag: ['err', '중복']};
+  if((s.info.warns || []).length) return {dot: 'warn', tag: ['warn', '확인']};
+  if(nchars(t) < S.settings.minLen) return {dot: 'warn', tag: ['warn', '짧음']};
+  return {dot: 'ok', tag: null};
+}
+function renderList(){
+  $('slist').innerHTML = S.students.map((s, i) => {
+    const st = stateOf(s), t = finalText(s), len = nchars(t);
+    return `<div class="srow${i === S.sel ? ' sel' : ''}" data-sel="${i}">
+      <span class="dot ${st.dot}"></span><span class="no">${esc(s.no)}</span><span class="nm">${esc(s.name)}</span>
+      ${st.tag ? `<span class="tag ${st.tag[0]}">${st.tag[1]}</span>` : ''}
+      <span class="len${overLimit(t) ? ' over' : ''}">${len ? len + '자' : ''}</span></div>`;
+  }).join('');
+}
+function updateSummary(){
+  const N = S.students.length;
+  let done = 0, kept = 0, empty = 0, over = 0, dup = 0, warn = 0;
+  for(const s of S.students){
+    const t = finalText(s);
+    if(keeps(s)) kept++; else if(t) done++; else empty++;
+    if(t && overLimit(t)) over++;
+    if(dupList(s).length) dup++;
+    if((s.info.warns || []).length) warn++;
+  }
+  $('summary').innerHTML = `전체 ${N}명 · 작성 <b>${done}</b> · 기존 유지 ${kept} · <span style="color:${empty ? 'var(--warn)' : 'inherit'}">미입력 ${empty}</span>` +
+    (over ? ` · <span style="color:var(--danger)">초과 ${over}</span>` : '') +
+    (dup ? ` · <span style="color:var(--danger)">중복 ${dup}</span>` : ' · 중복 0') +
+    (warn ? ` · <span style="color:var(--warn)">표현 확인 ${warn}</span>` : '');
+}
+
+function epOptions(stu, i, link){
+  const e = stu.eps[i];
+  const autoName = link && link.t && link.auto ? link.t.name : (e.trait === '' ? '없음' : '');
+  let h = `<option value="">자동${e.trait === '' ? ` (${esc(autoName || '없음')})` : ''}</option>`;
+  const ids = [...stu.traits, ...TRAITS.map(t => t.id).filter(id => !stu.traits.includes(id))];
+  h += ids.map(id => `<option value="${id}"${e.trait === id ? ' selected' : ''}>${esc(TMAP[id].name)}${stu.traits.includes(id) ? '' : ' (선택 안 함)'}</option>`).join('');
+  h += `<option value="none"${e.trait === 'none' ? ' selected' : ''}>평가 문장 없음</option>`;
+  return h;
+}
+function renderChips(stu){
+  const dept = S.neis?.dept || '음악';
+  return GROUPS.map(g => {
+    const displayG = g === '예술·실기' ? (DEPT_ARTS_LABEL[dept] || g) : g;
+    const traits = TRAITS.filter(t => {
+      if(t.group !== g) return false;
+      if(t.dept) return t.dept.includes(dept);
+      return true;
+    });
+    if(!traits.length) return '';
+    return `<div class="grp"><span class="gname">${displayG}</span>` +
+      traits.map(t => {
+        const k = stu.traits.indexOf(t.id);
+        return `<span class="chip${k >= 0 ? ' on' : ''}" data-trait="${t.id}">${k >= 0 ? `<span class="ord">${k + 1}</span>` : ''}${esc(t.name)}</span>`;
+      }).join('') + '</div>';
+  }).join('');
+}
+function renderEditor(){
+  const s = cur();
+  if(!s){ $('editor').innerHTML = ''; return; }
+  const links = linkEpisodes(s);
+  const ex = s.existing ? `<div class="existing"><b>나이스에 이미 있는 내용</b> (${nchars(s.existing)}자)
+      <div class="t">${esc(s.existing)}</div>
+      <label class="ck"><input type="checkbox" data-f="overwrite"${s.overwrite ? ' checked' : ''}> 이 내용 대신 새로 작성하기</label>
+      ${s.overwrite ? '' : '<span class="tag gray">체크하지 않으면 기존 내용을 그대로 저장합니다</span>'}</div>` : '';
+  $('editor').innerHTML = `
+    <h3>${esc(s.no)}번 ${esc(s.name)}<small>${S.sel + 1} / ${S.students.length}</small></h3>
+    ${ex}
+    <div class="grid2">
+      <div class="blk"><label class="lb">전공(실기) <small>비우면 전공 문장 없음</small></label>
+        <input type="text" data-f="major" list="dlMajor" value="${esc(s.major)}" placeholder="${({'음악':'예: 피아노','미술':'예: 서양화','무용':'예: 발레'})[S.neis?.dept||'음악']||'예: 피아노'}" style="width:100%"></div>
+      <div class="blk"><label class="lb">역할 <small>임원·1인1역·부서, 비우면 없음</small></label>
+        <input type="text" data-f="role" list="dlRole" value="${esc(s.role)}" placeholder="예: 부회장, 환경부장" style="width:100%"></div>
+    </div>
+    <div class="blk"><label class="lb">핵심 특성 <small>2~4개 권장 · 누른 순서의 1·2번이 첫 문장에 들어감 · 다시 누르면 해제</small></label>
+      <div class="chips" id="chips">${renderChips(s)}</div></div>
+    <div class="blk"><label class="lb">관찰 일화 <small>짧게 써도 됨 · 오른쪽은 일화 뒤에 붙일 평가 문장의 특성</small></label>
+      ${s.eps.map((e, i) => `<div class="ep"><span class="i">${i + 1}</span>
+        <textarea rows="2" data-f="ep" data-i="${i}" placeholder="${i === 0 ? '예: 합주 연습 때 박자를 놓치는 친구에게 쉬는 시간마다 함께 연습해 줌' : ''}">${esc(e.text)}</textarea>
+        <select data-f="eptrait" data-i="${i}">${epOptions(s, i, links[i])}</select></div>`).join('')}
+    </div>
+    <div class="grid2">
+      <div class="blk"><label class="lb">성장·변화 <small>선택</small></label>
+        <textarea rows="2" data-f="growth" placeholder="예: 1학기보다 발표에 자신감이 붙어 학급 회의에서 의견을 적극적으로 냄">${esc(s.growth)}</textarea></div>
+      <div class="blk"><label class="lb">추가 문장 <small>선택 · 그대로 넣음</small></label>
+        <textarea rows="2" data-f="extra">${esc(s.extra)}</textarea></div>
+    </div>
+    <div class="blk result"><label class="lb">결과 <small>직접 고칠 수 있음 · 고친 뒤에는 입력을 바꿔도 덮어쓰지 않음</small></label>
+      <textarea id="resText" data-f="text"></textarea>
+      <div class="counter" id="resCounter"></div>
+      <div class="notes" id="resNotes"></div>
+      <div class="edbar">
+        <button class="btn ghost small" data-act="reroll">🔄 다른 표현으로</button>
+        <button class="btn ghost small" data-act="reset" id="btnReset">자동 문장으로 되돌리기</button>
+        <span class="sp"></span>
+        <button class="btn ghost small" data-act="prev">◀ 이전 학생</button>
+        <button class="btn small" data-act="next">다음 학생 ▶</button>
+      </div>
+    </div>`;
+  updateResult(true);
+}
+function updateResult(force){
+  const s = cur(); if(!s) return;
+  const ta = $('resText'); if(!ta) return;
+  const t = finalText(s);
+  if(force || document.activeElement !== ta) ta.value = t;
+  ta.readOnly = keeps(s);
+  const len = nchars(t), by = nbytes(t), lim = S.settings.limit;
+  const c = $('resCounter');
+  c.className = 'counter' + (overLimit(t) ? ' over' : (t && len < S.settings.minLen ? ' short' : ''));
+  c.textContent = `${len} / ${lim}자 · ${by} / ${lim * 3}바이트` + (overLimit(t) ? ' — 한도 초과' : (t && len < S.settings.minLen ? ` — ${S.settings.minLen}자보다 짧음(특성·일화를 더 넣어 보세요)` : ''));
+  const n = [];
+  if(keeps(s)) n.push(`<div class="m">기존 내용을 그대로 저장합니다. 새로 쓰려면 위의 '이 내용 대신 새로 작성하기'를 체크하세요.</div>`);
+  if(s.edited && !keeps(s)) n.push(`<div class="r">✎ 직접 고친 글입니다. 입력을 바꿔도 이 글은 바뀌지 않습니다('자동 문장으로 되돌리기'로 되돌림).</div>`);
+  if(!keeps(s) && !hasInput(s) && !s.edited) n.push(`<div class="m">특성이나 일화를 입력하면 문장이 만들어집니다.</div>`);
+  if((s.info.dropped || []).length) n.push(`<div class="w">글자 수 때문에 뺀 문장: ${esc(s.info.dropped.join(', '))}</div>`);
+  for(const w of (s.info.warns || [])) n.push(`<div class="w">⚠ ${esc(w)}</div>`);
+  const d = dupList(s);
+  if(d.length){
+    const who = f => [...REG.get(f)].filter(x => x !== s.no).map(no => S.students.find(z => z.no === no)?.name || no).join(', ');
+    n.push(...d.map(f => `<div class="x">⛔ 다른 학생(${esc(who(f))})과 같은 문장: "${esc(f)}"</div>`));
+    if(!keeps(s) && !s.edited) n.push(`<div class="x">'다른 표현으로'를 누르거나 일화를 학생에 맞게 바꿔 주세요.</div>`);
+  }
+  $('resNotes').innerHTML = n.join('');
+  const rb = $('btnReset'); if(rb) rb.style.display = s.edited ? '' : 'none';
+  /* 일화 '자동' 표시 갱신 */
+  const links = linkEpisodes(s);
+  document.querySelectorAll('#editor select[data-f="eptrait"]').forEach(sel => {
+    const i = +sel.dataset.i, o = sel.options[0], L = links[i];
+    if(s.eps[i].trait === '') o.textContent = `자동 (${L && L.t ? L.t.name : '없음'})`;
+    else o.textContent = '자동';
+  });
+}
+function refreshCurrent(){ updateResult(); renderList(); updateSummary(); saveStore(); }
+
+function renderSettings(){
+  $('inpLimit').value = S.settings.limit; $('inpMin').value = S.settings.minLen;
+  $('ckMajor').checked = S.settings.majorOn; $('ckEval').checked = S.settings.evalOn; $('ckClose').checked = S.settings.closeOn;
+}
+function showAll(){
+  for(const id of ['secSettings', 'secWork']) $(id).classList.remove('hidden');
+  updateMajorDatalist(); renderSettings(); renderList(); renderEditor(); updateSummary();
+}
+function select(i){
+  if(i < 0 || i >= S.students.length) return;
+  S.sel = i; renderList(); renderEditor();
+  const row = document.querySelector(`.srow[data-sel="${i}"]`); if(row) row.scrollIntoView({block: 'nearest'});
+}
+
+/* ---------------- 파일 처리 ---------------- */
+async function handleNeis(file){
+  try{
+    const wb = await readBook(file);
+    const n = parseNeis(wb);
+    S.neis = {wb, name: file.name, ...n, dept: detectDept(file.name)};
+    S.students = n.students; S.sel = 0;
+    const restored = loadStore();
+    loadCrossClassReg();
+    generateAll();
+    const ex = S.students.filter(s => s.existing).length;
+    $('dropNeis').classList.add('done');
+    $('statNeis').innerHTML = `✔ ${esc(file.name)}<br>${esc(n.year)}학년도 ${esc(n.grade)}학년 ${esc(n.cls)}반 · ${S.students.length}명`;
+    $('dropInput').classList.remove('disabled'); $('statInput').textContent = '아직 없음 (선택)';
+    const m = [['info', `학생 ${S.students.length}명을 불러왔습니다.`]];
+    if(ex) m.push(['warn', `이미 내용이 있는 학생 ${ex}명(${S.students.filter(s => s.existing).map(s => esc(s.name)).join(', ')})은 기본으로 <b>기존 내용을 유지</b>합니다. 새로 쓰려면 학생을 골라 '새로 작성하기'를 체크하세요.`]);
+    if(restored) m.push(['info', `지난번에 입력한 내용 ${restored}명분을 이어서 불러왔습니다.`]);
+    msg(m);
+    showAll();
+  }catch(e){ console.error(e); msg([['err', `${esc(file.name)}: ${esc(e.message)}`]]); }
+}
+async function handleInput(file){
+  try{
+    const r = importInput(await readBook(file));
+    generateAll();
+    $('dropInput').classList.add('done');
+    $('statInput').innerHTML = `✔ ${esc(file.name)} · ${r.n}명 반영`;
+    const m = [['info', `입력표에서 ${r.n}명의 입력 내용을 반영했습니다.`]];
+    if(r.miss.length) m.push(['warn', `나이스 양식에 없는 이름이라 건너뜀: ${r.miss.map(esc).join(', ')}`]);
+    if(r.badT.length) m.push(['warn', `알 수 없는 특성 이름이라 뺐습니다: ${r.badT.map(esc).join(', ')} (도움말 시트의 이름을 써 주세요)`]);
+    msg(m);
+    renderList(); renderEditor(); updateSummary(); saveStore();
+  }catch(e){ console.error(e); msg([['err', `${esc(file.name)}: ${esc(e.message)}`]]); }
+}
+function bindDrop(boxId, inputId, fn){
+  const box = $(boxId), inp = $(inputId);
+  box.addEventListener('click', () => inp.click());
+  inp.addEventListener('change', () => { if(inp.files[0]) fn(inp.files[0]); inp.value = ''; });
+  box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('over'); });
+  box.addEventListener('dragleave', () => box.classList.remove('over'));
+  box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); if(e.dataTransfer.files[0]) fn(e.dataTransfer.files[0]); });
+}
+bindDrop('dropNeis', 'fileNeis', handleNeis);
+bindDrop('dropInput', 'fileInput', handleInput);
+
+/* ---------------- 이벤트 ---------------- */
+let regenTimer = null;
+function regenSoon(){ clearTimeout(regenTimer); regenTimer = setTimeout(() => { const s = cur(); if(s){ generate(s); refreshCurrent(); } }, 250); }
+
+document.addEventListener('input', e => {
+  const el = e.target, f = el.dataset && el.dataset.f, s = cur();
+  if(!f || !s) return;
+  if(f === 'text'){
+    if(keeps(s)) return;
+    s.text = el.value; s.edited = true;
+    regRemove(s); s.info.warns = checkWords(s.text); regAdd(s, s.text);
+    refreshCurrent(); return;
+  }
+  if(f === 'major' || f === 'role' || f === 'growth' || f === 'extra') s[f] = el.value;
+  else if(f === 'ep') s.eps[+el.dataset.i].text = el.value;
+  else return;
+  regenSoon();
+});
+document.addEventListener('change', e => {
+  const el = e.target, f = el.dataset && el.dataset.f, s = cur();
+  if(f === 'eptrait' && s){ s.eps[+el.dataset.i].trait = el.value; generate(s); refreshCurrent(); return; }
+  if(f === 'overwrite' && s){ s.overwrite = el.checked; generate(s); renderEditor(); renderList(); updateSummary(); saveStore(); return; }
+});
+document.addEventListener('click', e => {
+  const row = e.target.closest('[data-sel]');
+  if(row){ select(+row.dataset.sel); return; }
+  const chip = e.target.closest('[data-trait]');
+  if(chip){
+    const s = cur(), id = chip.dataset.trait, k = s.traits.indexOf(id);
+    if(k >= 0) s.traits.splice(k, 1); else s.traits.push(id);
+    generate(s);
+    $('chips').innerHTML = renderChips(s);
+    const links = linkEpisodes(s);
+    document.querySelectorAll('#editor select[data-f="eptrait"]').forEach(sel => { sel.innerHTML = epOptions(s, +sel.dataset.i, links[+sel.dataset.i]); });
+    refreshCurrent(); return;
+  }
+  const act = e.target.closest('[data-act]');
+  if(act){
+    const s = cur();
+    if(act.dataset.act === 'reroll'){
+      if(s.edited && !confirm('직접 고친 글이 자동 문장으로 바뀝니다. 계속할까요?')) return;
+      s.edited = false; s.seed = (s.seed || 0) + 1; generate(s); updateResult(true); refreshCurrent();
+    } else if(act.dataset.act === 'reset'){
+      s.edited = false; generate(s); updateResult(true); refreshCurrent();
+    } else if(act.dataset.act === 'prev') select(S.sel - 1);
+    else if(act.dataset.act === 'next') select(S.sel + 1);
+  }
+});
+$('inpLimit').addEventListener('change', e => { S.settings.limit = Math.max(100, +e.target.value || 500); saveSettings(); generateAll(); renderList(); updateResult(true); updateSummary(); });
+$('inpMin').addEventListener('change', e => { S.settings.minLen = Math.max(0, +e.target.value || 0); saveSettings(); renderList(); updateResult(true); updateSummary(); });
+for(const [id, k] of [['ckMajor', 'majorOn'], ['ckEval', 'evalOn'], ['ckClose', 'closeOn']])
+  $(id).addEventListener('change', e => { S.settings[k] = e.target.checked; saveSettings(); generateAll(); renderList(); updateResult(true); updateSummary(); });
+$('btnRegenAll').addEventListener('click', () => {
+  const ed = S.students.filter(s => s.edited).length;
+  generateAll(); renderList(); updateResult(true); updateSummary(); saveStore();
+  msg([['info', '전체를 다시 만들었습니다.' + (ed ? ` 직접 고친 학생 ${ed}명은 그대로 두었습니다.` : '')]]);
+});
+$('btnInputXlsx').addEventListener('click', exportInput);
+$('btnExport').addEventListener('click', exportNeis);
+$('btnClear').addEventListener('click', () => {
+  if(!S.neis) return;
+  if(!confirm('이 반에 대해 입력한 특성·일화·직접 고친 글을 모두 지웁니다. 되돌릴 수 없습니다. 지울까요?\n(필요하면 먼저 "입력표 엑셀 저장"으로 백업하세요.)')) return;
+  try{ localStorage.removeItem(storeKey()); }catch(err){}
+  S.students = S.students.map(s => newStudent({r: s.r, no: s.no, name: s.name, existing: s.existing}));
+  generateAll(); renderList(); renderEditor(); updateSummary();
+  msg([['info', '저장된 입력 내용을 지웠습니다.']]);
+});
+window.addEventListener('beforeunload', () => { if(S.neis){ clearTimeout(saveTimer); const d = {}; for(const s of S.students){ if(!hasInput(s) && !s.edited && !s.overwrite) continue; const o = {}; for(const f of FIELDS) o[f] = s[f]; d[skey(s)] = o; } try{ localStorage.setItem(storeKey(), JSON.stringify(d)); }catch(e){} } });
+
+loadSettings();
+</script>
+</body>
+</html>

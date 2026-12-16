@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자율활동 특기사항 작성기</title>
+<style>
+  :root{
+    --ink:#1f2a37; --muted:#6b7280; --rule:#e5e7eb; --bg:#f6f5f1; --card:#ffffff;
+    --brand:#2f5d8a; --brand-soft:#e8f0f8;
+    --ok:#1f8a4c; --ok-soft:#e6f4ec;
+    --danger:#c0392b; --danger-soft:#fbeaea;
+    --warn:#c77700; --warn-soft:#fdf3e1;
+    --rel:#6b4fbb; --rel-soft:#efeafb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;font-size:14px;line-height:1.55}
+  header{background:var(--brand);color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:4px 0 0;opacity:.85;font-size:13px}
+  main{max-width:1400px;margin:0 auto;padding:18px 16px 80px}
+  .card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:16px}
+  .card h2 .num{display:inline-block;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;text-align:center;line-height:24px;font-size:13px;margin-right:6px}
+  .help{color:var(--muted);font-size:12.5px;margin:2px 0 12px}
+  .hidden{display:none!important}
+  .drops{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:900px){.drops{grid-template-columns:1fr}}
+  .drop{border:2px dashed #c9d3de;border-radius:10px;padding:14px;background:#fafcff;cursor:pointer;transition:.15s;min-height:120px}
+  .drop:hover,.drop.over{border-color:var(--brand);background:var(--brand-soft)}
+  .drop b{display:block;font-size:14px;margin-bottom:2px}
+  .drop .sub{color:var(--muted);font-size:12px}
+  .drop .stat{margin-top:8px;font-size:12.5px}
+  .drop.done{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
+  .stat .bad{color:var(--danger)}
+  .row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  input[type=text],input[type=number],select,textarea{font:inherit;border:1px solid #cfd6de;border-radius:6px;padding:5px 8px;background:#fff;color:var(--ink)}
+  textarea{width:100%;resize:vertical}
+  .pgrid{border-collapse:collapse;width:auto}
+  .pgrid td{border:none;padding:3px 4px;vertical-align:middle}
+  .pgrid .dl{font-weight:700;width:26px}
+  .pbtn{font:inherit;font-size:12.5px;border:1px solid #cfd6de;background:#fff;color:var(--ink);border-radius:6px;padding:3px 0;width:46px;cursor:pointer}
+  .pbtn:hover{border-color:var(--brand)}
+  .pbtn.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+  .pgrid .pv{font-size:12px;color:var(--muted);padding-left:8px;white-space:nowrap}
+  .pgrid tr.noact .dl,.pgrid tr.noact .pv{color:#b5bcc4}
+  .per select{font-size:12.5px;padding:3px 4px}
+  .btn{font:inherit;border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:7px;padding:8px 16px;cursor:pointer;font-weight:600}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.ghost{background:#fff;color:var(--brand)}
+  .btn.small{padding:3px 9px;font-size:12px;font-weight:500}
+  .msgs{margin:0;padding:0;list-style:none}
+  .msgs li{padding:7px 10px;border-radius:6px;margin-bottom:6px;font-size:13px}
+  .msgs .warn{background:var(--warn-soft);color:#7a4b00}
+  .msgs .err{background:var(--danger-soft);color:#8a231a}
+  .msgs .info{background:var(--brand-soft);color:#1d3e5f}
+  table{border-collapse:collapse;width:100%}
+  th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#f3f5f8;font-size:12.5px;font-weight:600;position:sticky;top:0;z-index:1}
+  tr.off td{color:#9aa3ad}
+  tr.off .chip{opacity:.55}
+  .chip{display:inline-block;border:1px solid #cdd8e4;background:#f4f8fc;border-radius:12px;padding:1px 9px;margin:2px 3px 2px 0;font-size:12.5px;cursor:pointer;user-select:none}
+  .chip.skip{text-decoration:line-through;background:#f3f3f3;color:#999;border-color:#ddd}
+  .tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;white-space:nowrap}
+  .tag.warn{background:var(--warn-soft);color:#7a4b00}
+  .tag.err{background:var(--danger-soft);color:#8a231a}
+  .tag.ok{background:var(--ok-soft);color:#14602f}
+  .tag.rel{background:var(--rel-soft);color:var(--rel)}
+  .per input{width:70px}
+  .scroll{overflow:auto;max-height:560px;border:1px solid var(--rule);border-radius:8px}
+  .matrix th,.matrix td{text-align:center;padding:4px 5px;border-right:1px solid #f0f0f0;white-space:nowrap}
+  .matrix th.v{font-size:11px;line-height:1.2}
+  .matrix td.nm,.matrix th.nm{text-align:left;position:sticky;left:0;background:#fff;z-index:2}
+  .matrix th.nm{background:#f3f5f8;z-index:3}
+  .cell{cursor:pointer;font-weight:700;border-radius:4px;display:inline-block;width:24px;height:22px;line-height:22px}
+  .cell.in{color:var(--ok)}
+  .cell.out{color:#fff;background:var(--danger)}
+  .cell.check{color:#fff;background:var(--warn)}
+  .cell.rel{color:#fff;background:var(--rel)}
+  .cell.manual{outline:2px solid #111;outline-offset:-2px}
+  .legend span{margin-right:14px;font-size:12.5px}
+  .legend .cell{width:20px;height:18px;line-height:18px;font-size:12px}
+  .res td{padding:10px 8px}
+  .res .who{white-space:nowrap;font-weight:600}
+  .res .existing{background:#f6f6f6;border-radius:6px;padding:6px 8px;color:#555;font-size:12.5px;margin-bottom:6px}
+  .counter{font-size:12px;margin-top:3px;color:var(--muted)}
+  .counter.over{color:var(--danger);font-weight:700}
+  .notes{font-size:12px;color:var(--muted);margin-top:4px}
+  .notes .x{color:var(--danger)}
+  .notes .c{color:var(--warn)}
+  .notes .r{color:var(--rel)}
+  .notes .d{color:#8a231a}
+  .edited{font-size:11.5px;color:var(--rel);font-weight:600}
+  .sticky-bar{position:sticky;bottom:0;background:rgba(246,245,241,.96);border-top:1px solid var(--rule);padding:10px 0;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+  .summary{font-size:13px;margin-right:auto}
+  .savemsg{font-size:13px;font-weight:600;max-width:520px}
+  .savemsg.ok{color:var(--ok)} .savemsg.err{color:var(--danger)} .savemsg.info{color:var(--muted)}
+  .radio label{margin-right:14px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <a href="사용법.html" target="_blank" style="float:right;background:#fff;color:var(--brand);font-weight:700;text-decoration:none;border-radius:8px;padding:8px 14px;font-size:14px">📖 사용법</a>
+  <h1>자율·자치활동 특기사항 작성기</h1>
+  <p>출결 현황 + 일자별 자율활동 + 나이스 업로드 양식 → 결석·결과 학생을 뺀 특기사항을 만들어 나이스 업로드 파일로 저장합니다. (인터넷 연결 없이 이 컴퓨터 안에서만 처리)</p>
+</header>
+<main>
+
+<!-- 1. 파일 -->
+<section class="card">
+  <h2><span class="num">1</span>파일 올리기</h2>
+  <p class="help">상자를 눌러 파일을 고르거나, 파일을 상자 위로 끌어다 놓으세요. 출결 파일은 여러 달(여러 개)을 한꺼번에 올려도 됩니다.</p>
+  <div class="drops">
+    <div class="drop" id="dropAtt">
+      <b>① 월별 출결 현황 (나이스)</b>
+      <div class="sub">여러 개 선택 가능 · 9월, 10월 … 활동이 있는 달을 모두</div>
+      <div class="stat" id="statAtt">아직 없음</div>
+      <input type="file" id="fileAtt" accept=".xlsx,.xls" multiple hidden>
+    </div>
+    <div class="drop" id="dropAct">
+      <b>② 일자별 자율활동 (누가기록)</b>
+      <div class="sub">일자 · 누가기록 입력 내용 · 학과별 시수 열</div>
+      <div class="stat" id="statAct">아직 없음</div>
+      <input type="file" id="fileAct" accept=".xlsx,.xls" hidden>
+    </div>
+    <div class="drop" id="dropNeis">
+      <b>③ 나이스 일괄 업로드 양식</b>
+      <div class="sub">나이스에서 내려받은 자율·자치활동 특기사항 파일</div>
+      <div class="stat" id="statNeis">아직 없음</div>
+      <input type="file" id="fileNeis" accept=".xlsx,.xls" hidden>
+    </div>
+  </div>
+  <ul class="msgs" id="msgs" style="margin-top:12px"></ul>
+</section>
+
+<!-- 2. 설정 -->
+<section class="card hidden" id="secSettings">
+  <h2><span class="num">2</span>설정</h2>
+  <p class="help">자율활동이 <b>몇 교시</b>에 했는지 알려 주면, 지각·조퇴·결과로 <b>그 교시에 빠진 학생</b>만 정확히 뺍니다. 비워 두면 '교시 모름'으로 보고 지각·조퇴·결과 학생은 <span class="tag warn">확인 필요</span>로 표시합니다(결석은 항상 제외).</p>
+  <div class="row">
+    <div class="field" id="deptField">
+      <label>학과(시수 열)</label>
+      <select id="selDept"></select>
+    </div>
+    <div class="field" id="sheetField">
+      <label>활동 시트</label>
+      <select id="selSheet"></select>
+    </div>
+    <div class="field">
+      <label>학년 (학년마다 교시를 따로 기억)</label>
+      <select id="selGrade">
+        <option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>글자 수 한도</label>
+      <input type="number" id="inpLimit" min="50" max="2000" step="10" style="width:80px"> 자
+    </div>
+    <div class="field">
+      <label title="반 간 중복 방지: 반 번호를 기준으로 학생마다 다른 활동 조합이 선택됩니다. 연주회·체험 등 개인 활동은 항상 포함됩니다.">활동 선택 비율 <span style="font-size:11px;color:#9b59b6">(반 간 중복 방지)</span></label>
+      <select id="selOptRatio">
+        <option value="1.0">전체 (100%)</option>
+        <option value="0.6">60%</option>
+        <option value="0.55">55% (기본)</option>
+        <option value="0.5">50%</option>
+      </select>
+    </div>
+  </div>
+  <div class="field" style="margin-top:12px">
+    <label id="pgridLabel">요일별 자율활동 교시 — 해당 교시를 눌러 선택(여러 개 가능, 다시 누르면 해제). 아무것도 안 고르면 '교시 모름'</label>
+    <table class="pgrid" id="pgrid"></table>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <div class="field radio">
+      <label>이미 나이스에 내용이 있는 학생</label>
+      <label><input type="radio" name="mode" value="append"> 기존 내용 뒤에 이어 쓰기</label>
+      <label><input type="radio" name="mode" value="replace"> 새 내용으로 바꾸기</label>
+      <label><input type="radio" name="mode" value="skip"> 건드리지 않기</label>
+    </div>
+    <div class="field">
+      <label>임원 표기 학기</label>
+      <input type="text" id="inpSemester" style="width:70px">
+    </div>
+    <div class="field">
+      <label>임원 임기 (회장·부회장 문구에 들어감)</label>
+      <input type="text" id="inpRolePeriod" style="width:220px" placeholder="2026.08.14.-2027.02.28.">
+    </div>
+  </div>
+</section>
+
+<!-- 3. 활동 목록 -->
+<section class="card hidden" id="secActs">
+  <h2><span class="num">3</span>반영할 자율활동</h2>
+  <p class="help">체크된 날짜만 특기사항에 들어갑니다. 활동 이름(칩)을 누르면 그 항목만 빼거나 다시 넣을 수 있습니다(예: 학년조회·종업식은 기본으로 뺌).
+    <b>출결 파일이 없는 달의 활동은 결석 여부를 확인할 수 없어 기본으로 꺼 둡니다.</b> 해당 달 출결 파일을 ①에 추가로 올리면 자동으로 켜집니다.</p>
+  <div class="scroll" style="max-height:420px"><table id="tblActs"></table></div>
+</section>
+
+<!-- 4. 참여 현황 -->
+<section class="card hidden" id="secMatrix">
+  <h2><span class="num">4</span>학생별 참여 현황</h2>
+  <p class="help">칸을 누르면 포함/제외를 직접 바꿀 수 있습니다(검은 테두리 = 직접 바꾼 칸). 칸에 마우스를 올리면 이유가 보입니다.</p>
+  <div class="legend" style="margin-bottom:8px">
+    <span><i class="cell in">●</i> 참여</span>
+    <span><i class="cell out">✕</i> 제외(결석·해당 교시 결과 등)</span>
+    <span><i class="cell check">?</i> 확인 필요(교시 모름, 일단 포함)</span>
+    <span><i class="cell rel">★</i> 활동 관련 사유(연주 등)로 참여 처리</span>
+  </div>
+  <div id="matrixSummary" class="help"></div>
+  <div class="scroll"><table class="matrix" id="tblMatrix"></table></div>
+</section>
+
+<!-- 5. 결과 -->
+<section class="card hidden" id="secResult">
+  <h2><span class="num">5</span>특기사항 확인·수정</h2>
+  <p class="help">학급회장·부회장 등은 <b>역할</b>을 고르면 앞부분 문구가 채워집니다. 문구는 자유롭게 고쳐 쓰세요. 아래 특기사항 칸도 직접 고칠 수 있으며, 고친 학생은 설정을 바꿔도 덮어쓰지 않습니다('다시 만들기'로 되돌림).
+    글자 수가 넘치면 덜 중요한 문장부터 짧게 줄이고, 그래도 넘치면 생략합니다(생략된 활동은 아래에 표시).</p>
+  <div class="scroll" style="max-height:none;border:none"><table class="res" id="tblRes"></table></div>
+  <div class="sticky-bar">
+    <span class="summary" id="resSummary"></span>
+    <button class="btn ghost" id="btnReview">검토표 엑셀 저장</button>
+    <span class="savemsg" id="saveMsg" role="status"></span>
+    <button class="btn" id="btnExport">나이스 업로드 파일 저장</button>
+  </div>
+</section>
+
+</main>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script>
+'use strict';
+/* ==========================================================================
+   자율활동 특기사항 작성기
+   - 외부 통신 없음. 학생 정보는 저장하지 않음(설정값만 localStorage).
+   ========================================================================== */
+
+const WEEKDAYS = ['일','월','화','수','목','금','토'];
+const SETTINGS_KEY = 'jayulWriter_settings_v1';
+
+/* ---------------- 활동 → 문장 사전 ----------------
+   cluster: self(자치) / violence(학교폭력) / prevent(예방교육 묶음) / safety(안전·건강 묶음)
+            civic(시민·소양 묶음) / service(봉사, 개별 문장) / arts(공연·체험, 개별 문장) / other
+   short : 같은 묶음 안에서 'OO·OO 예방교육'처럼 줄여 쓸 때의 앞부분
+   useText: 원래 적힌 활동명을 그대로 사용 */
+const TOPICS = [
+  {id:'gather',   re:/학년\s*조회|학급\s*조회|전체\s*조회|^조회$/, skip:true},
+  {id:'ceremony', re:/종업식|졸업식|개학식|시업식|방학식|입학식/, skip:true},
+  {id:'noclass',  re:/고사|시험|휴업|연휴|휴일|방학|수학능력/, skip:true},
+  {id:'election', re:/임원\s*선거|학급\s*자치|학생\s*자치|선거/, cluster:'self', name:'학급 임원 선거'},
+  {id:'violence', re:/학교\s*폭력|학폭/, cluster:'violence', name:'학교폭력 예방교육', short:'학교폭력'},
+  {id:'disability', re:/장애\s*인식|장애\s*이해/, cluster:'prevent', name:'장애인식 개선교육'},
+  {id:'overdep',  re:/과의존|지능\s*정보/, cluster:'prevent', name:'지능정보서비스 과의존 예방교육', short:'지능정보서비스 과의존'},
+  {id:'gamble',   re:/도박/, cluster:'prevent', name:'도박 예방교육', short:'도박'},
+  {id:'childabuse', re:/아동\s*학대/, cluster:'prevent', name:'아동학대 예방교육', short:'아동학대'},
+  {id:'suicide',  re:/자살|생명\s*존중/, cluster:'prevent', name:'생명존중 및 자살예방 교육'},
+  {id:'drug',     re:/약물|사이버\s*중독|인터넷\s*중독|마약/, cluster:'prevent', name:'약물 및 사이버 중독 예방교육', short:'약물·사이버 중독'},
+  {id:'sexual',   re:/성폭력|성매매|성희롱|성인지|성교육/, cluster:'prevent', name:'성폭력·성매매 예방교육', short:'성폭력·성매매'},
+  {id:'teacher',  re:/교육\s*활동\s*침해|교권/, cluster:'prevent', name:'교육활동 침해 예방교육', short:'교육활동 침해'},
+  {id:'lifetraffic', re:/생활.{0,3}교통|교통.{0,3}생활/, cluster:'safety', name:'생활·교통안전교육'},
+  {id:'traffic',  re:/교통/, cluster:'safety', name:'교통안전교육'},
+  {id:'disaster', re:/재난|지진|화재|소방|대피/, cluster:'safety', useText:true},
+  {id:'firstaid', re:/응급\s*처치|심폐/, cluster:'safety', name:'응급처치교육'},
+  {id:'nutrition', re:/식생활|영양|식품/, cluster:'safety', name:'건강한 식생활 및 영양교육'},
+  {id:'svc_edu',  re:/봉사.*소양|소양\s*교육/, cluster:'service'},
+  {id:'svc_env',  re:/봉사.*환경|환경\s*(보호|정화)/, cluster:'service'},
+  {id:'service',  re:/봉사/, cluster:'service', useText:true},
+  {id:'safety',   re:/안전/, cluster:'safety', useText:true},
+  {id:'rights',   re:/인권/, cluster:'civic', name:'인권교육'},
+  {id:'democracy', re:/민주/, cluster:'civic', name:'민주시민교육'},
+  {id:'unification', re:/통일/, cluster:'civic', name:'통일교육'},
+  {id:'environment', re:/환경/, cluster:'civic', name:'환경교육'},
+  {id:'digital',  re:/디지털|정보\s*윤리|미디어/, cluster:'civic', useText:true},
+  {id:'concert',  re:/연주회|음악회|공연|발표회|콘서트/, cluster:'arts', useText:true},
+  {id:'culture',  re:/문화\s*체험|현장\s*체험|체험\s*학습|문화\s*예술/, cluster:'arts', useText:true},
+  {id:'festival', re:/무용제|예술제|축제|전시회|미술제/, cluster:'arts', useText:true},
+];
+const OTHER_TOPIC = {id:'other', cluster:'other', useText:true};
+
+/* 문장 조각 사전 — [앞부분] × [연결] × [마무리]를 조합해 학생마다 다른 문장을 만든다.
+   조각을 늘릴수록 조합 수가 늘어 복붙 의심이 줄어든다. (마무리는 반드시 '.'으로 끝낼 것) */
+const OBJ = w => hasBatchim(w) ? '을' : '를';
+const V = {
+  /* ── 앞부분(누가 무엇에 참여했는지) — 학생끼리 같아도 됨 ── */
+  electionOpen: ['학급 임원 선거에 참여하여 ', '학급자치 활동으로 실시한 학급 임원 선거에 참여하여 ', '학기 초 진행된 학급 임원 선거에서 ',
+    '학급 임원 선거에 유권자로 참여하여 ', '학급 임원 선거 과정에 참여하여 '],
+  vioOpen: ['학교폭력 예방교육에 ', '여러 차례 실시된 학교폭력 예방교육에 ', '학교폭력 예방교육에 성실히 ', '학교폭력 예방교육에 적극적으로 ', '반복 실시된 학교폭력 예방교육에 '],
+  vioVerb: ['참여하여 ', '성실히 참여하여 ', '적극적으로 참여하여 '],
+  intro: ['', '학기 중 실시한 ', '학교에서 실시한 '],
+  verb: names => ['에 참여하여 ', '에 성실히 참여하여 ', `${OBJ(names)} 통해 `],
+  svcEduOpen: ['봉사활동 소양교육을 통해 ', '봉사활동 소양교육에 참여하여 ', '봉사활동에 앞서 실시한 소양교육에서 '],
+  svcEnvOpen: ['환경보호 봉사활동에 참여하여 ', '교내 환경보호 봉사활동에서 ', '환경 정화를 위한 봉사활동에 참여하여 '],
+  svcOpen: n => [`${n}에 참여하여 `, `${n}에서 `],
+  audOpen: n => [`${n}에서 `, `${n}에 관객으로 참여하여 `, `${n}에 참석하여 `],
+  perfOpen: n => [`${n}에 연주자로 참여하여 `, `${n}에 연주자로 무대에 올라 `, `${n}에서 연주를 맡아 `],
+  cultOpen: n => [`${n}에 참여하여 `, `${n}${OBJ(n)} 통해 `, `${n}에서 `],
+
+  /* ── 뒷부분 = [배운 점 A] + [태도·깨달음 B] — 학생마다 다르게 배정 ──
+     A는 '…하고 / …하며 '로 끝나고, B는 '…함. / …음. / …기름.'처럼 마침표로 끝난다.
+     A와 B는 어느 것끼리 이어도 말이 되도록 작성할 것. (조합 수 = A 개수 × B 개수) */
+  election: {
+    A: ['후보자의 공약을 꼼꼼히 살피고 ', '후보자들의 공약을 비교하며 ', '후보자의 소견 발표를 경청하고 ', '학급 운영에 필요한 리더의 자질을 고민하며 ',
+      '공약의 실현 가능성을 따져 보며 ', '바람직한 학급 공동체의 모습을 생각해 보며 ', '선거 과정의 공정함을 지켜보며 '],
+    B: ['민주적 절차에 따라 투표권을 행사함.', '신중하게 한 표를 행사함.', '민주적 의사결정의 의미를 체득함.', '공동체의 대표를 선출하는 책임의 무게를 느낌.',
+      '선출된 임원을 존중하는 태도를 보임.', '자신의 한 표가 학급 운영에 영향을 준다는 점을 인식함.', '다수결과 소수 의견 존중의 의미를 경험함.'],
+  },
+  violence: {
+    A: ['학교폭력의 유형과 신고·대처 방법을 익히고 ', '학교폭력이 개인과 공동체에 미치는 영향을 이해하고 ', '사이버 폭력을 포함한 다양한 학교폭력 사례를 살펴보며 ',
+      '장난과 폭력의 경계를 구분하는 기준을 배우고 ', '언어폭력과 따돌림이 피해 학생에게 남기는 상처를 이해하고 ',
+      '피해 상황을 목격했을 때 도움을 요청하는 방법을 익히고 ', '갈등 상황에서 대화로 문제를 해결하는 방법을 배우고 '],
+    B: ['방관자가 아닌 적극적인 방어자로서 친구를 지키는 태도의 중요성을 인식함.', '서로 존중하는 학급 문화를 만들고자 다짐함.', '자신의 언어 습관을 돌아보는 계기로 삼음.',
+      '친구의 작은 어려움에도 관심을 기울이려는 태도를 기름.', '공감과 존중의 언어를 사용하려는 의지를 다짐함.',
+      '배려와 존중의 실천이 폭력 예방의 출발점임을 깨달음.', '평화로운 학교를 만드는 데 자신의 역할이 있음을 인식함.'],
+  },
+  prevent: {
+    A: ['위기 상황에서 자신과 타인을 보호하는 구체적인 방법을 익히고 ', '일상 속 위험 요소를 스스로 점검하며 ', '위험한 상황에서 스스로를 지키는 판단 기준을 세우고 ',
+      '다양한 위험 요인이 개인과 공동체에 미치는 영향을 이해하고 ', '도움이 필요할 때 주변에 요청하는 방법을 배우고 ',
+      '자신을 소중히 여기는 마음의 중요성을 이해하고 ', '올바른 정보를 바탕으로 건강한 선택을 하는 방법을 익히고 '],
+    B: ['서로를 존중하는 공동체 의식을 기름.', '건강하고 안전한 생활을 위한 올바른 판단력을 기름.', '타인의 인격과 권리를 존중하는 태도를 되새김.',
+      '건강한 학교생활을 위한 실천 의지를 다짐함.', '주변 친구의 어려움에 관심을 기울이는 태도의 중요성을 깨달음.',
+      '생활 속에서 실천할 수 있는 예방 방안을 고민함.', '자신과 타인의 삶을 소중히 여기는 태도를 함양함.'],
+  },
+  safety: {
+    A: ['일상과 재난 상황에서 자신과 타인의 안전을 지키는 행동 요령을 익히고 ', '위급 상황에서 침착하게 대처하는 방법을 배우고 ',
+      '생활 속 위험 요소를 미리 살피는 습관의 필요성을 느끼고 ', '사고 발생 시 신속하게 대응하는 절차를 익히고 ', '상황별 안전 수칙과 대피 요령을 확인하고 ',
+      '건강한 생활에 필요한 기본 지식을 습득하고 ', '실제 상황을 가정한 대처 방법을 살펴보며 '],
+    B: ['안전하고 건강한 생활 습관의 중요성을 깨달음.', '안전 수칙을 지키는 작은 실천이 공동체를 지키는 출발점임을 인식함.', '스스로 안전 의식을 높이고자 다짐함.',
+      '일상에서 안전을 우선하는 태도를 기름.', '위기 상황에서 주변을 도울 수 있는 자신감을 기름.', '배운 내용을 생활 속에서 실천하려는 의지를 보임.',
+      '자신과 타인의 생명을 소중히 여기는 태도를 함양함.'],
+  },
+  civic: {
+    A: ['공동체의 일원으로서 갖추어야 할 시민 의식을 이해하고 ', '서로 다른 생각과 처지를 존중하는 태도의 중요성을 이해하고 ', '사회 문제를 자신의 삶과 연결하여 바라보며 ',
+      '타인의 권리와 공동체의 가치를 함께 생각해 보며 ', '더불어 살아가는 사회 구성원으로서의 책임을 되새기고 ', '다양한 사회 문제에 대한 자신의 생각을 정리해 보며 ',
+      '일상 속 실천이 사회를 바꿀 수 있음을 이해하고 '],
+    B: ['민주 시민으로서의 자질을 함양함.', '균형 잡힌 시각을 기름.', '학교생활에서 존중과 배려를 실천하고자 다짐함.', '세상을 바라보는 시야를 넓힘.',
+      '공동체를 위한 작은 실천의 가치를 깨달음.', '성숙한 시민 의식을 기르는 계기로 삼음.', '책임 있는 사회 구성원으로 성장하려는 의지를 보임.'],
+  },
+  svcEdu: {
+    A: ['봉사의 의미와 올바른 봉사 자세를 배우고 ', '봉사활동 시 지켜야 할 기본 태도와 안전 수칙을 익히고 ', '봉사 대상자를 배려하는 말과 행동을 배우고 ',
+      '봉사활동의 목적과 올바른 참여 방법을 이해하고 ', '나눔과 배려의 가치를 되새기며 ', '진정한 봉사는 상대방을 존중하는 데서 시작됨을 이해하고 ',
+      '자발적인 참여가 봉사의 핵심임을 알고 '],
+    B: ['봉사에 임하는 마음가짐을 다짐함.', '책임감 있게 봉사하겠다는 의지를 보임.', '작은 나눔도 공동체에 힘이 될 수 있음을 깨달음.', '봉사가 자신도 성장시키는 활동임을 느낌.',
+      '이웃과 공동체에 대한 관심을 넓힘.', '앞으로의 봉사활동에 성실히 참여하고자 함.', '배운 내용을 실제 봉사활동에서 실천하고자 다짐함.'],
+  },
+  svcEnv: {
+    A: ['교내 환경 정화에 힘쓰며 ', '쓰레기를 줍고 분리배출을 실천하며 ', '맡은 구역을 책임감 있게 정리하며 ', '친구들과 협력하여 주변을 깨끗이 가꾸며 ',
+      '일상 속 환경 문제를 돌아보며 ', '자원 절약과 올바른 분리배출의 방법을 익히며 ', '성실한 태도로 정화 활동에 임하며 '],
+    B: ['생활 속 환경 보호 실천의 중요성을 깨달음.', '공동체 공간을 아끼는 마음을 기름.', '환경 보호를 위한 작은 실천의 가치를 느낌.', '쾌적한 학교 환경 조성에 기여함.',
+      '환경 보호가 일상의 습관에서 시작됨을 깨달음.', '함께하는 실천의 보람을 느낌.', '지속 가능한 환경을 위한 자신의 역할을 고민함.'],
+  },
+  svc: {
+    A: ['맡은 역할을 성실히 수행하며 ', '도움이 필요한 이웃을 생각하며 ', '친구들과 협력하여 '],
+    B: ['나눔과 배려를 실천함.', '타인을 돕는 일의 보람을 느낌.', '공동체를 위해 봉사하는 태도를 기름.', '이웃과 공동체에 대한 관심을 넓힘.'],
+  },
+  aud: {
+    A: ['동료들의 연주를 통해 앙상블의 조화를 느끼고 ', '무대 위 연주자의 해석과 표현을 주의 깊게 감상하고 ', '각 파트가 어우러지는 소리의 균형에 주목하며 ',
+      '작품별 분위기와 연주 표현의 차이를 비교하며 ', '연주자들의 집중력과 무대 매너를 살펴보며 ', '같은 곡도 연주자에 따라 달라지는 해석에 관심을 가지며 ',
+      '공연 예절을 지키며 집중해서 감상하고 '],
+    B: ['자신의 연주를 돌아보는 계기로 삼음.', '다양한 음악적 표현 방식을 탐색함.', '합주의 매력을 느낌.', '음악을 듣는 귀를 넓힘.', '공연자로서 갖추어야 할 자세를 배움.',
+      '꾸준한 연습이 만들어 내는 음악적 완성도의 가치를 느낌.', '예술적 감수성을 키움.'],
+  },
+  perf: {
+    A: ['리허설부터 본 공연까지 성실히 임하며 ', '지휘에 집중하며 다른 파트와 호흡을 맞추어 ', '반복된 리허설을 통해 합주의 완성도를 높이며 ',
+      '자신의 파트를 정확히 소화하고 다른 악기의 소리를 들으며 ', '동료들과 함께 공연을 만들어 가며 ', '무대 위에서 긴장감을 조절하며 ',
+      '꾸준한 연습으로 다져 온 실력을 발휘하며 '],
+    B: ['앙상블 속에서 자신의 역할을 책임감 있게 수행함.', '조화로운 합주를 완성함.', '소중한 무대 경험을 쌓음.', '균형 잡힌 연주를 펼침.',
+      '협력하는 자세와 무대에 대한 책임감을 기름.', '안정적인 연주로 공연의 완성도에 기여함.', '연주자로서 한층 성장함.'],
+  },
+  cult: {
+    A: ['다양한 문화 예술을 직접 체험하며 ', '교실 밖에서 문화 예술을 경험하며 ', '친구들과 함께 문화 공간을 탐방하며 ', '관람 예절을 지키며 작품과 공간을 감상하고 ',
+      '새로운 예술 경험을 적극적으로 즐기며 ', '직접 보고 느낀 경험을 바탕으로 ', '예술이 삶과 맞닿아 있음을 느끼며 '],
+    B: ['예술적 안목과 감수성을 넓힘.', '예술가로서의 시야를 넓힘.', '자신의 전공 예술을 다른 시각으로 바라보는 계기를 마련함.', '예술에 대한 관심과 이해를 깊게 함.',
+      '성숙한 관람 태도를 보임.', '문화 예술의 가치를 새롭게 인식함.', '친구들과 경험을 나누며 공동체 의식을 기름.'],
+  },
+  fest: {
+    A: ['다른 전공 친구들의 무대를 감상하며 ', '다양한 예술 장르의 표현 방식을 접하며 ', '동료들의 무대를 통해 ', '무대 예절을 지키며 공연을 감상하고 ',
+      '서로 다른 예술 분야의 표현 방식을 비교하며 ', '친구들의 무대에 박수를 보내며 '],
+    B: ['예술 장르 간 소통과 협업의 가치를 느낌.', '예술적 시야를 넓힘.', '꾸준한 노력이 만드는 예술적 성취의 의미를 되새김.', '예술을 함께 나누는 즐거움을 느낌.',
+      '융합적 사고를 넓힘.', '함께 성장하는 공동체 문화를 경험함.'],
+  },
+
+  /* ── 짧게 줄일 때 ── */
+  shortPre: ['', '또한 ', '이 밖에 ', '그 외에도 ', '아울러 '],
+  shortEnd: w => ['에 참여함.', '에 성실히 참여함.', '에 적극적으로 참여함.', '에 꾸준히 참여함.', `${OBJ(w)} 이수함.`, '에 성실한 태도로 참여함.'],
+  otherEnd: w => ['에 참여함.', '에 성실히 참여함.', '에 적극적으로 참여함.', `${OBJ(w)} 이수함.`, '에 진지한 태도로 참여함.'],
+};
+
+const ROLE_TPL = {
+  '학급회장': (sem, per) => `${sem} 학급회장(${per})으로서 학급 회의를 주도하고 친구들의 의견을 모아 학급 운영에 반영하는 등 책임감 있는 모습으로 학급을 이끎.`,
+  '학급부회장': (sem, per) => `${sem} 학급부회장(${per})으로서 학급회장을 도와 학급 행사와 회의 운영에 적극 참여하고 친구들을 세심하게 배려하며 학급의 화합에 기여함.`,
+};
+
+/* ---------------- 상태 ---------------- */
+const S = {
+  attFiles: [],        // {name, recs, months:Set}
+  actBook: null,       // {wb, name}
+  actSheet: '',
+  acts: [],            // 활동 목록
+  actYear: null,
+  actSemester: '',
+  hourCols: [],
+  neis: null,          // {wb, name, sheetName, colText, students}
+  students: [],
+  overrides: {},       // 'no|actId' -> true/false
+  settings: loadSettings(),
+};
+
+const EMPTY_WEEK = () => ({'월':'','화':'','수':'','목':'','금':'','토':''});
+const PERIOD_CHOICES = ['1','2','3','4','5','6','7','8'];
+function loadSettings(){
+  const def = {dept:'', grade:'2', periodsByGrade:{}, limit:500, mode:'append', semester:'', optRatio:0.55};
+  try{
+    const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+    if(s){
+      const out = {...def, ...s, periodsByGrade: {...(s.periodsByGrade || {})}};
+      // 예전 버전(학년 구분 없음) 설정은 현재 학년으로 옮김
+      if(s.periods && !Object.keys(out.periodsByGrade).length) out.periodsByGrade[out.grade] = {...EMPTY_WEEK(), ...s.periods};
+      delete out.periods;
+      return out;
+    }
+  }catch(e){}
+  return def;
+}
+function saveSettings(){
+  try{ const {dept, grade, periodsByGrade, limit, mode, semester, optRatio} = S.settings;
+       localStorage.setItem(SETTINGS_KEY, JSON.stringify({dept, grade, periodsByGrade, limit, mode, semester, optRatio})); }catch(e){}
+}
+/* 지금 선택된 학년의 요일별 교시 ("6", "5,6" 처럼 저장) */
+function curPeriods(){
+  const g = S.settings.grade || '2';
+  if(!S.settings.periodsByGrade[g]) S.settings.periodsByGrade[g] = EMPTY_WEEK();
+  return S.settings.periodsByGrade[g];
+}
+
+/* ---------------- 유틸 ---------------- */
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nchars = s => [...String(s||'')].length;
+function nbytes(s){ let b=0; for(const ch of String(s||'').replace(/\r\n/g,'\n')){ b += ch==='\n' ? 2 : (ch.charCodeAt(0) < 128 ? 1 : 3); } return b; }
+function hasBatchim(w){
+  const t = String(w).replace(/\s*\([^)]*\)\s*$/,'').trim();
+  const ch = t.slice(-1), c = ch.charCodeAt(0);
+  if(c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 !== 0;
+  if(/[0-9]/.test(ch)) return '013678'.includes(ch);
+  return false;
+}
+const josa = (w, a, b) => w + (hasBatchim(w) ? a : b);
+function todayISO(){ const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function fmtDot(iso){ const [y,m,d] = iso.split('-'); return `${y}.${m}.${d}.`; }
+function fmtShort(iso){ const [y,m,d] = iso.split('-'); const dow = WEEKDAYS[new Date(+y, +m-1, +d).getDay()]; return `${+m}/${+d}(${dow})`; }
+function normNo(v){ const n = parseInt(String(v).trim(), 10); return isNaN(n) ? String(v).trim() : String(n); }
+const nospace = s => String(s||'').replace(/\s/g,'');
+
+async function readBook(file){
+  const buf = await file.arrayBuffer();
+  return XLSX.read(buf, {type:'array', cellDates:false});
+}
+
+/* 시트를 2차원 배열로. 병합 셀은 모든 칸에 같은 값을 채움 */
+function sheetGrid(ws){
+  if(!ws || !ws['!ref']) return {g:[], r0:0};
+  const R = XLSX.utils.decode_range(ws['!ref']);
+  const g = [];
+  for(let r = R.s.r; r <= R.e.r; r++){
+    const row = [];
+    for(let c = 0; c <= R.e.c; c++){
+      const cell = ws[XLSX.utils.encode_cell({r, c})];
+      row.push(cell ? String(cell.w != null ? cell.w : (cell.v ?? '')).trim() : '');
+    }
+    g.push(row);
+  }
+  for(const m of (ws['!merges'] || [])){
+    const top = g[m.s.r - R.s.r]; if(!top) continue;
+    const v = top[m.s.c];
+    for(let r = m.s.r; r <= m.e.r; r++) for(let c = m.s.c; c <= m.e.c; c++){
+      const row = g[r - R.s.r]; if(row && !row[c]) row[c] = v;
+    }
+  }
+  return {g, r0: R.s.r};
+}
+
+/* ---------------- ① 출결 파일 ---------------- */
+const DATE_RE = /(\d{4})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/;
+
+function attHeader(row){
+  const f = re => row.findIndex(v => re.test(nospace(v)));
+  const date = f(/^(일자|날짜|출결일자)$/), name = f(/^(성명|이름)$/), type = f(/^출결구분$/);
+  if(date < 0 || name < 0 || type < 0) return null;
+  return {date, name, type, no: f(/^번호$/), per: f(/교시/), reason: f(/^사유$/)};
+}
+
+function kindOf(type){
+  if(/결석/.test(type)) return '결석';
+  if(/지각/.test(type)) return '지각';
+  if(/조퇴/.test(type)) return '조퇴';
+  if(/결과/.test(type)) return '결과';
+  return '';
+}
+
+function parsePeriods(str){
+  return String(str||'').split(/[,，]/).map(s => s.replace(/\([^)]*\)/g,'').replace(/\s/g,'')).filter(Boolean)
+    .map(t => { const m = t.match(/^(\d+)교시$/); return m ? m[1] : t; });
+}
+
+function parseAttendance(wb){
+  const recs = [], months = new Set();
+  for(const sn of wb.SheetNames){
+    const {g} = sheetGrid(wb.Sheets[sn]);
+    let col = null, last = {no:'', name:'', type:''};
+    for(const row of g){
+      if(row.some(v => /기간/.test(v))){
+        for(const v of row){ const m = v.match(/^(\d{4})\s*[.\-\/]\s*(\d{1,2})\.?$/); if(m) months.add(`${m[1]}-${pad(m[2])}`); }
+      }
+      const h = attHeader(row);
+      if(h){ col = h; continue; }
+      if(!col) continue;
+      const dm = String(row[col.date]||'').match(DATE_RE);
+      if(!dm) continue;
+      const rawName = row[col.name], rawNo = col.no >= 0 ? row[col.no] : '', rawType = row[col.type];
+      const name = rawName || last.name;
+      const no = rawNo || (rawName && rawName !== last.name ? '' : last.no);
+      const type = rawType || (rawName && rawName !== last.name ? '' : last.type);
+      last = {no, name, type};
+      if(!name || !type) continue;
+      const date = `${dm[1]}-${pad(dm[2])}-${pad(dm[3])}`;
+      months.add(date.slice(0,7));
+      const perStr = col.per >= 0 ? row[col.per] : '';
+      recs.push({date, no: normNo(no), name: name.trim(), type, kind: kindOf(type),
+        periods: parsePeriods(perStr), perStr: perStr.replace(/\(Ø\)/g,'').replace(/,\s*$/,''),
+        reason: col.reason >= 0 ? (row[col.reason]||'') : ''});
+    }
+  }
+  return {recs, months};
+}
+
+/* ---------------- ② 자율활동 파일 ---------------- */
+function splitItems(text){
+  const raw = String(text||'').split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const out = []; let carry = '';
+  for(const frag of raw){
+    const cur = carry ? carry + '·' + frag : frag;
+    if(!/(교육|활동|선거|조회|연주회|음악회|공연|체험|식|제|회|캠프|행사|학습|\))$/.test(frag) && frag !== raw[raw.length-1]){
+      carry = cur; continue;
+    }
+    out.push(cur); carry = '';
+  }
+  if(carry) out.push(carry);
+  return out;
+}
+function matchTopic(text){
+  const t = String(text);
+  for(const tp of TOPICS) if(tp.re.test(t)) return tp;
+  return OTHER_TOPIC;
+}
+function itemName(it){
+  const t = it.topic;
+  if(t.name && !t.useText) return t.name;
+  return it.text.replace(/\s+/g,' ').trim();
+}
+
+function parseActivity(wb, sheetName, fileName){
+  const {g} = sheetGrid(wb.Sheets[sheetName]);
+  let year = null, semester = '';
+  for(const row of g.slice(0, 4)) for(const v of row){
+    const m = v.match(/(\d{4})\s*학년도/); if(m && !year) year = +m[1];
+    const s = v.match(/([12])\s*학기/); if(s && !semester) semester = s[1] + '학기';
+  }
+  if(!year){ const m = fileName.match(/(\d{4})\s*학년도/); if(m) year = +m[1]; }
+  if(!semester){ const s = fileName.match(/([12])\s*학기/); if(s) semester = s[1] + '학기'; }
+  if(!year) year = new Date().getMonth() < 2 ? new Date().getFullYear() - 1 : new Date().getFullYear();
+
+  const hdr = g.findIndex(row => row.some(v => nospace(v) === '일자'));
+  if(hdr < 0) throw new Error('"일자" 머리글을 찾지 못했습니다.');
+  const H = g[hdr];
+  const dateCol = H.findIndex(v => nospace(v) === '일자');
+  let textCol = H.findIndex(v => /내용|누가|활동/.test(v));
+  if(textCol < 0) textCol = H.findIndex((v, i) => i > dateCol && v && nospace(v) !== '일자');
+  // 같은 시트에 블록이 여러 개(미술/무용/음악)인 경우: 다음 '일자' 열 전까지만 본다
+  let endCol = H.length;
+  for(let c = textCol + 1; c < H.length; c++) if(nospace(H[c]) === '일자'){ endCol = c; break; }
+  const hourCols = [];
+  for(let c = textCol + 1; c < endCol; c++) if(H[c]) hourCols.push({c, name: H[c].trim()});
+
+  const acts = []; let lastMonth = null;
+  for(let r = hdr + 1; r < g.length; r++){
+    const row = g[r];
+    if(row.slice(0, endCol).some(v => /합계/.test(v))) break;
+    const text = row[textCol];
+    if(!text) continue;
+    let month = parseInt(row[dateCol], 10), day = NaN;
+    const full = String(row[dateCol]).match(DATE_RE);
+    if(full){ month = +full[2]; day = +full[3]; }
+    else {
+      const md = String(row[dateCol]).match(/^(\d{1,2})\s*[.\/월]\s*(\d{1,2})/);
+      if(md){ month = +md[1]; day = +md[2]; }
+      else day = parseInt(row[dateCol + 1], 10);
+    }
+    if(isNaN(month)) month = lastMonth;
+    if(!(month >= 1 && month <= 12) || !(day >= 1 && day <= 31)) continue;
+    lastMonth = month;
+    const y = full ? +full[1] : (month >= 3 ? year : year + 1);
+    const date = `${y}-${pad(month)}-${pad(day)}`;
+    const dow = WEEKDAYS[new Date(y, month - 1, day).getDay()];
+    const hours = {};
+    for(const hc of hourCols){ const n = parseFloat(row[hc.c]); hours[hc.name] = isNaN(n) ? 0 : n; }
+    const items = splitItems(text).map(t => { const topic = matchTopic(t); return {text: t, topic, on: !topic.skip}; });
+    acts.push({id: 'a' + r, date, dow, text, hours, items, use: null, per: null});
+  }
+  return {acts, year, semester, hourCols: hourCols.map(h => h.name)};
+}
+
+/* ---------------- ③ 나이스 양식 ---------------- */
+function parseNeis(wb){
+  const sheetName = wb.SheetNames[0];
+  const ws = wb.Sheets[sheetName];
+  const {g, r0} = sheetGrid(ws);
+  const hdr = g.findIndex(row => row.some(v => nospace(v) === '성명') && row.some(v => /특기사항/.test(v) && !/구분/.test(v)));
+  if(hdr < 0) throw new Error('"성명"·"특기사항" 머리글을 찾지 못했습니다.');
+  const H = g[hdr].map(nospace);
+  const col = {
+    name: H.indexOf('성명'),
+    no: H.indexOf('번호'),
+    text: H.findIndex(v => v === '특기사항'),
+    grade: H.indexOf('학년'), cls: H.indexOf('반'), year: H.indexOf('학년도'),
+  };
+  if(col.text < 0) col.text = H.findIndex(v => /특기사항/.test(v));
+  const students = [];
+  for(let i = hdr + 1; i < g.length; i++){
+    const row = g[i]; if(!row[col.name]) continue;
+    students.push({r: r0 + i, no: normNo(row[col.no]), name: row[col.name].trim(),
+      existing: (row[col.text] || '').trim(), role: '', head: '', text: '', edited: false, info: null});
+  }
+  return {sheetName, colText: col.text, students,
+    grade: students.length && col.grade >= 0 ? g[hdr+1][col.grade] : '',
+    cls: students.length && col.cls >= 0 ? g[hdr+1][col.cls] : ''};
+}
+
+/* ---------------- 판정 ---------------- */
+function attMonths(){ const s = new Set(); for(const f of S.attFiles) for(const m of f.months) s.add(m); return s; }
+let ATT_INDEX = new Map();
+function rebuildAttIndex(){
+  ATT_INDEX = new Map();
+  for(const f of S.attFiles) for(const r of f.recs){
+    const k = r.name + '|' + r.date;
+    if(!ATT_INDEX.has(k)) ATT_INDEX.set(k, []);
+    ATT_INDEX.get(k).push(r);
+  }
+}
+
+function actHours(a){ const d = S.settings.dept; return d && a.hours[d] != null ? a.hours[d] : (S.hourCols.length ? 0 : 1); }
+function autoUse(a){
+  if(!a.items.some(it => it.on)) return {on:false, why:'반영할 항목 없음'};
+  if(S.hourCols.length && !(actHours(a) > 0)) return {on:false, why:'시수 없음(해당 학과 미실시)'};
+  if(a.date > todayISO()) return {on:false, why:'실시 예정'};
+  if(!attMonths().has(a.date.slice(0,7))) return {on:false, why:`${+a.date.slice(5,7)}월 출결 파일 없음`};
+  return {on:true, why:''};
+}
+const isUsed = a => a.use != null ? a.use : autoUse(a).on;
+const usedActs = () => S.acts.filter(isUsed);
+
+function parsePerInput(s){
+  s = String(s||'').trim(); if(!s) return null;
+  const out = new Set();
+  for(const part of s.split(/[,，\s]+/).filter(Boolean)){
+    const rg = part.match(/^(\d+)\s*[-~]\s*(\d+)/);
+    if(rg){ for(let i = +rg[1]; i <= +rg[2]; i++) out.add(String(i)); continue; }
+    const n = part.match(/^(\d+)/); if(n){ out.add(n[1]); continue; }
+    if(/방과\s*후/.test(part)) out.add(AFTER);
+    if(/조회/.test(part)) out.add('조회'); if(/종례/.test(part)) out.add('종례');
+  }
+  return out.size ? [...out] : null;
+}
+/* 방과후 활동: 그날 결석·조퇴한 학생만 제외(지각·결과는 방과후에는 학교에 있으므로 포함) */
+const AFTER = '방과후';
+/* 연주회는 방과후에 하는 프로그램이라 기본값을 '방과후'로 */
+const isAfterSchoolAct = a => a.items.some(it => it.on && it.topic.id === 'concert');
+const defaultPerText = a => isAfterSchoolAct(a) ? AFTER : (curPeriods()[a.dow] || '');
+const actPerText = a => a.per != null ? a.per : defaultPerText(a);
+const perLabel = s => { const p = parsePerInput(s); return p ? p.map(x => /^\d+$/.test(x) ? x + '교시' : x).join(', ') : '교시 모름'; };
+const actPeriods = a => parsePerInput(actPerText(a));
+
+const STOP = new Set(['교육','활동','예방','예방교육','참여','학교','학급','안전','교시','시간']);
+function isRelated(reason, a){
+  if(!reason) return false;
+  const words = a.items.filter(it => it.on).flatMap(it => it.text.split(/[^가-힣A-Za-z0-9]+/)).filter(w => w.length >= 2 && !STOP.has(w));
+  return words.some(w => reason.includes(w));
+}
+
+function autoStatus(stu, a){
+  const recs = ATT_INDEX.get(stu.name + '|' + a.date) || [];
+  const st = {state:'in', note:'', related:false};
+  const ap = actPeriods(a);
+  for(const r of recs){
+    const label = r.type + (r.reason ? `(${r.reason})` : '');
+    if(isRelated(r.reason, a)){ st.related = true; st.note = `${label} → 활동 관련 사유라 참여로 처리`; continue; }
+    if(r.kind === '결석'){ st.state = 'out'; st.note = label; break; }
+    if(ap && ap.includes(AFTER)){
+      if(r.kind === '조퇴'){ st.state = 'out'; st.note = `${label} — 방과후 활동 전에 하교`; break; }
+      continue;   // 지각·결과는 방과후 활동과 겹치지 않으므로 포함
+    }
+    if(ap){
+      const hit = r.periods.filter(p => ap.includes(p));
+      if(hit.length){ st.state = 'out'; st.note = `${label} ${hit.map(p => /^\d+$/.test(p) ? p + '교시' : p).join(',')}`; break; }
+    } else if(st.state === 'in'){
+      st.state = 'check'; st.note = `${label} ${r.perStr} — 활동 교시 미입력`;
+    }
+  }
+  return st;
+}
+function status(stu, a){
+  const st = autoStatus(stu, a);
+  const k = stu.no + '|' + a.id;
+  if(k in S.overrides){
+    const inc = S.overrides[k];
+    return {...st, state: inc ? (st.state === 'out' ? 'in' : st.state) : 'out', manual: true,
+      note: (inc ? '직접 포함' : '직접 제외') + (st.note ? ` (원래: ${st.note})` : '')};
+  }
+  return st;
+}
+
+/* ---------------- 문장 만들기 ---------------- */
+function collect(stu){
+  const map = new Map(), excluded = [], checks = [], related = [];
+  for(const a of usedActs()){
+    const st = status(stu, a);
+    if(st.state === 'out'){ excluded.push({a, st}); continue; }
+    if(st.state === 'check') checks.push({a, st});
+    if(st.related) related.push({a, st});
+    for(const it of a.items){
+      if(!it.on) continue;
+      const t = it.topic, name = itemName(it);
+      const key = (t.useText || t.id === 'other') ? t.id + ':' + nospace(name) : t.id;
+      let e = map.get(key);
+      if(!e){ e = {key, topic: t, name, count: 0, first: a.date, performer: false}; map.set(key, e); }
+      e.count++;
+      if(st.related && t.id === 'concert') e.performer = true;
+    }
+  }
+  return {entries: [...map.values()].sort((x, y) => x.first.localeCompare(y.first)), excluded, checks, related};
+}
+
+function listNames(list){
+  const shorts = list.filter(e => e.topic.short), fulls = list.filter(e => !e.topic.short);
+  const parts = fulls.map(e => e.name);
+  if(shorts.length >= 2) parts.push(shorts.map(e => e.topic.short).join('·') + ' 예방교육');
+  else parts.push(...shorts.map(e => e.name));
+  return parts.join(', ');
+}
+
+/* ---------------- 복붙(같은 문장) 방지 ----------------
+   나이스 검사기와 똑같은 규칙으로 문장을 나눈다: '. ! ? 요 다 음' 뒤 공백에서 끊고, 14자 이상만 비교.
+   REG: 문장 → 그 문장을 쓴 학생 번호들. 새 문장을 고를 때 다른 학생이 이미 쓴 문장은 피한다. */
+function fragments(text){
+  return String(text || '').split(/(?<=[.!?요다음])\s+|\n+/).map(s => s.replace(/\s+/g, ' ').trim()).filter(s => nchars(s) >= 14);
+}
+const REG = new Map();
+function regAdd(stu, text){
+  stu._frags = fragments(text);
+  for(const f of stu._frags){ if(!REG.has(f)) REG.set(f, new Set()); REG.get(f).add(stu.no); }
+}
+function regRemove(stu){
+  for(const f of (stu._frags || [])){ const s = REG.get(f); if(s){ s.delete(stu.no); if(!s.size) REG.delete(f); } }
+  stu._frags = [];
+  for(const t of (stu._tails || [])){ const s = TREG.get(t); if(s){ s.delete(stu.no); if(!s.size) TREG.delete(t); } }
+  stu._tails = [];
+}
+/* TREG: 문장 뒷부분(배운 점+태도) → 그 뒷부분을 쓴 학생 번호들. 같은 활동에서 뒷부분이 겹치지 않게 함 */
+const TREG = new Map();
+function regTails(stu, tails){
+  stu._tails = tails;
+  for(const t of tails){ if(!TREG.has(t)) TREG.set(t, new Set()); TREG.get(t).add(stu.no); }
+}
+const tailUsers = (key, no) => { const s = TREG.get(key); return s ? [...s].filter(x => x !== no).length : 0; };
+function clashes(text, no){
+  let n = 0;
+  for(const f of fragments(text)){ const s = REG.get(f); if(s && [...s].some(x => x !== no)) n++; }
+  return n;
+}
+function dupCount(stu){ return (stu._frags || []).filter(f => { const s = REG.get(f); return s && s.size > 1; }).length; }
+function hashStr(str){ let h = 2166136261; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const combos = lists => lists.reduce((acc, l) => acc.flatMap(a => l.map(b => a + b)), ['']);
+/* 학생마다 후보 순서를 다르게 섞음(같은 학생은 항상 같은 순서) */
+const shuffled = (arr, seed) => arr.map((v, i) => [hashStr(seed + '|' + i), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+function chooseUnique(cands, no){
+  let best = cands[0], bestN = Infinity;
+  for(const c of cands){ const n = clashes(c, no); if(n === 0) return c; if(n < bestN){ bestN = n; best = c; } }
+  return best;
+}
+
+/* 학생 한 명의 문장 '자리'(slot) 목록.
+   opens: 앞부분 후보(학생끼리 같아도 됨) / tails: 뒷부분 후보(배운 점 A × 태도 B, 학생마다 다르게) */
+function makeSlots(entries){
+  const by = c => entries.filter(e => e.topic.cluster === c);
+  const out = [];
+  const add = (key, kind, order, prio, label, opens, pool, nm) =>
+    out.push({key, kind, order, prio, label, opens, tails: combos([pool.A, pool.B]), nm});
+
+  for(const e of by('self')) add('election', 'election', 1, 8, e.name, V.electionOpen, V.election, '학급 임원 선거');
+
+  const prevent = by('prevent');
+  for(const e of by('violence')){
+    if(e.count >= 2) add('violence', 'violence', 2, 7, e.name, combos([V.vioOpen, V.vioVerb]), V.violence, '학교폭력 예방교육');
+    else prevent.unshift(e);
+  }
+  const cluster = (key, order, prio, list, pool) => {
+    if(!list.length) return;
+    const names = listNames(list);
+    add(key, key, order, prio, list.map(e => e.name).join(', '), combos([V.intro, V.verb(names).map(v => names + v)]), pool, names);
+  };
+  cluster('prevent', 3, 6, prevent, V.prevent);
+  cluster('safety', 4, 3, by('safety'), V.safety);
+  cluster('civic', 5, 2, by('civic'), V.civic);
+
+  for(const e of by('service')){
+    if(e.topic.id === 'svc_edu') add('svc_edu', 'svcEdu', 6, 4, '봉사활동 소양교육', V.svcEduOpen, V.svcEdu, '봉사활동 소양교육');
+    else if(e.topic.id === 'svc_env') add('svc_env', 'svcEnv', 6, 4, '환경보호 봉사활동', V.svcEnvOpen, V.svcEnv, '환경보호 봉사활동');
+    else add('svc:' + e.name, 'svc', 6, 4, e.name, V.svcOpen(e.name), V.svc, e.name);
+  }
+  for(const e of by('arts')){
+    const n = e.name;
+    if(e.topic.id === 'concert'){
+      if(e.performer) add('perf:' + n, 'perf', 7, 5, n + '(연주)', V.perfOpen(n), V.perf, `${n}(연주자)`);
+      else add('aud:' + n, 'aud', 7, 5, n, V.audOpen(n), V.aud, n);
+    } else if(e.topic.id === 'culture'){
+      const nn = /(활동|학습)$/.test(n) ? n : n + ' 활동';
+      add('cult:' + n, 'cult', 7, 4, n, V.cultOpen(nn), V.cult, nn);
+    } else {
+      add('fest:' + n, 'fest', 7, 4, n, V.cultOpen(n), V.fest, n);
+    }
+  }
+  for(const e of by('other'))
+    out.push({key: 'other:' + e.name, order: 8, prio: 5, label: e.name, nm: e.name, cands: combos([V.shortPre, [e.name], V.otherEnd(e.name)])});
+  return out.sort((a, b) => a.order - b.order);
+}
+
+/* 한 자리의 문장 고르기: ① 다른 학생이 아직 안 쓴 뒷부분을 먼저 고르고 ② 앞부분은 문장 전체가 겹치지 않게 */
+function pickSlot(slot, no){
+  if(!slot.tails) return {text: chooseUnique(shuffled(slot.cands, no + '|' + slot.key), no), tailKey: null};
+  let best = null, bestU = Infinity;
+  for(const t of shuffled(slot.tails, no + '|t|' + slot.kind)){
+    const u = tailUsers(slot.kind + '|' + t, no);
+    if(u === 0){ best = t; break; }
+    if(u < bestU){ bestU = u; best = t; }
+  }
+  const text = chooseUnique(shuffled(slot.opens, no + '|o|' + slot.key).map(o => o + best), no);
+  return {text, tailKey: slot.kind + '|' + best};
+}
+
+/* 짧게 줄인 문장들을 한 문장으로 묶을 때의 후보: 순서 돌리기 × 앞말 × 끝말 */
+function mergedCands(names){
+  const out = [];
+  for(let k = 0; k < names.length; k++){
+    const rot = names.slice(k).concat(names.slice(0, k));
+    const list = rot.join(', ');
+    for(const pre of V.shortPre) for(const end of V.shortEnd(rot[rot.length - 1])) out.push(pre + list + end);
+  }
+  return out;
+}
+
+function fit(slots, budget, no){
+  const st = slots.map(s => { const p = pickSlot(s, no); return {...s, full: p.text, tailKey: p.tailKey, mode: 'full'}; });
+  const text = () => {
+    const live = st.filter(s => s.mode !== 'drop');
+    const shorts = live.filter(s => s.mode === 'short');
+    const parts = []; let placed = false;
+    for(const s of live){
+      if(s.mode === 'short'){
+        if(shorts.length >= 2){
+          if(!placed){ parts.push(chooseUnique(shuffled(mergedCands(shorts.map(x => x.nm)), no + '|merged'), no)); placed = true; }
+        } else {
+          parts.push(chooseUnique(shuffled(combos([V.shortPre, [s.nm], V.shortEnd(s.nm)]), no + '|s|' + s.key), no));
+        }
+        continue;
+      }
+      parts.push(s.full);
+    }
+    return parts.join(' ');
+  };
+  const order = [...st].sort((a, b) => a.prio - b.prio || b.order - a.order);
+  for(const s of order){ if(nchars(text()) <= budget) break; s.mode = 'short'; }
+  for(const s of order){ if(nchars(text()) <= budget) break; s.mode = 'drop'; }
+  return {body: text(), shortened: st.filter(s => s.mode === 'short').map(s => s.label), dropped: st.filter(s => s.mode === 'drop').map(s => s.label),
+    tails: st.filter(s => s.mode === 'full' && s.tailKey).map(s => s.tailKey)};
+}
+
+const mode = () => S.settings.mode;
+function existingPart(stu){ return mode() === 'append' ? stu.existing : ''; }
+function joinParts(...p){ return p.map(s => String(s||'').trim()).filter(Boolean).join(' '); }
+
+/* 활동 비율 선택: 연주회·체험 등 개인 활동은 항상 포함, 나머지(예방교육·안전·시민 등)는 반번호+학번 seed로 비율만큼 선택.
+   같은 반 학생끼리는 같은 활동 목록에서 다른 조합이 뽑히고,
+   다른 반 학생은 cls가 다르므로 같은 학번이라도 다른 조합이 뽑힌다. */
+function selectOptionalSlots(slots, stu, ratio){
+  if(!ratio || ratio >= 1.0) return slots;
+  const reqKinds = new Set(['election','perf','aud','cult','fest']);
+  const reqSlots = slots.filter(s => reqKinds.has(s.kind));
+  const optSlots = slots.filter(s => !reqKinds.has(s.kind));
+  if(optSlots.length <= 1) return slots;
+  const keep = Math.max(1, Math.round(optSlots.length * ratio));
+  if(keep >= optSlots.length) return slots;
+  const seed = String(S.neis ? S.neis.cls : '') + '|' + String(stu.no) + '|sel';
+  const selected = shuffled(optSlots, seed).slice(0, keep);
+  return [...reqSlots, ...selected].sort((a, b) => a.order - b.order);
+}
+
+/* 학생 한 명 다시 만들기 — 다른 학생들이 이미 쓴 문장은 피함 */
+function generate(stu){
+  regRemove(stu);
+  const c = collect(stu);
+  stu.info = {excluded: c.excluded, checks: c.checks, related: c.related, shortened: [], dropped: []};
+  if(mode() === 'skip' && stu.existing){ stu.info.skipped = true; if(!stu.edited) stu.text = ''; regAdd(stu, finalText(stu)); return; }
+  const lead = joinParts(existingPart(stu), stu.head);
+  const budget = S.settings.limit - (lead ? nchars(lead) + 1 : 0);
+  if(!stu.edited){
+    const slots = selectOptionalSlots(makeSlots(c.entries), stu, S.settings.optRatio ?? 0.55);
+    const f = fit(slots, Math.max(0, budget), stu.no);
+    stu.info.shortened = f.shortened; stu.info.dropped = f.dropped;
+    stu.text = f.body;
+    regTails(stu, f.tails);
+  }
+  regAdd(stu, finalText(stu));
+}
+/* 반 전체 다시 만들기 — 고칠 수 없는 부분(기존 내용·임원 문구·직접 고친 글)을 먼저 등록한 뒤 번호순으로 */
+function generateAll(){
+  REG.clear(); TREG.clear();
+  for(const s of S.students){
+    s._frags = []; s._tails = [];
+    const fixed = (mode() === 'skip' && s.existing) ? s.existing : joinParts(existingPart(s), s.head, s.edited ? s.text : '');
+    regAdd(s, fixed);
+  }
+  for(const s of S.students) generate(s);
+}
+function finalText(stu){
+  if(mode() === 'skip' && stu.existing) return stu.existing;
+  return joinParts(existingPart(stu), stu.head, stu.text);
+}
+
+/* ---------------- 화면 그리기 ---------------- */
+function msg(list){
+  $('msgs').innerHTML = list.map(m => `<li class="${m[0]}">${m[1]}</li>`).join('');
+}
+
+function ensureDept(){
+  if(S.hourCols.length && !S.hourCols.includes(S.settings.dept)){
+    S.settings.dept = S.hourCols.find(h => S.neis && S.neis.name.includes(h)) || S.hourCols[0];
+  }
+}
+function refreshAll(){
+  ensureDept();
+  rebuildAttIndex();
+  renderStatus();
+  const ready = S.acts.length && S.neis;
+  ['secSettings','secActs','secMatrix','secResult'].forEach(id => $(id).classList.toggle('hidden', !ready));
+  if(!ready) return;
+  renderSettings();
+  renderActs();
+  generateAll();
+  renderMatrix();
+  renderResults();
+}
+
+function renderStatus(){
+  const m = [];
+  // 출결
+  if(S.attFiles.length){
+    $('dropAtt').classList.add('done');
+    $('statAtt').innerHTML = S.attFiles.map((f, i) =>
+      `<div>✔ ${esc(f.name)} — ${[...f.months].sort().map(x => +x.slice(5) + '월').join(', ') || '월 미확인'} · ${f.recs.length}건 <button class="btn small ghost" data-del-att="${i}">빼기</button></div>`).join('');
+  } else { $('dropAtt').classList.remove('done'); $('statAtt').textContent = '아직 없음'; }
+  // 활동
+  if(S.actBook){
+    $('dropAct').classList.add('done');
+    $('statAct').innerHTML = `✔ ${esc(S.actBook.name)}<br>${S.acts.length}개 날짜 · 시수 열: ${esc(S.hourCols.join(', ') || '없음')}`;
+  }
+  // 나이스
+  if(S.neis){
+    $('dropNeis').classList.add('done');
+    const filled = S.students.filter(s => s.existing).length;
+    $('statNeis').innerHTML = `✔ ${esc(S.neis.name)}<br>${S.neis.grade}학년 ${S.neis.cls}반 · 학생 ${S.students.length}명` +
+      (filled ? ` · <span class="bad">이미 내용 있는 학생 ${filled}명</span>` : '');
+  }
+  // 안내
+  if(!S.attFiles.length) m.push(['info', '① 출결 파일을 올려 주세요.']);
+  if(!S.actBook) m.push(['info', '② 자율활동 파일을 올려 주세요.']);
+  if(!S.neis) m.push(['info', '③ 나이스 업로드 양식을 올려 주세요.']);
+  if(S.neis && S.attFiles.length){
+    const roster = new Set(S.students.map(s => s.name));
+    const unknown = [...new Set(S.attFiles.flatMap(f => f.recs).filter(r => !roster.has(r.name)).map(r => `${r.no}번 ${r.name}`))];
+    if(unknown.length) m.push(['warn', `출결 파일에는 있지만 나이스 명단에 없는 학생(전출 등): ${esc(unknown.join(', '))} — 무시합니다.`]);
+    const byNo = new Map(S.students.map(s => [s.name, s.no]));
+    const mism = [...new Set(S.attFiles.flatMap(f => f.recs).filter(r => byNo.has(r.name) && r.no && byNo.get(r.name) !== r.no).map(r => r.name))];
+    if(mism.length) m.push(['warn', `출결 파일과 나이스 명단의 번호가 다른 학생: ${esc(mism.join(', '))} — 이름 기준으로 맞췄습니다.`]);
+  }
+  if(S.acts.length && S.attFiles.length){
+    const months = attMonths();
+    const need = [...new Set(S.acts.filter(a => a.date <= todayISO() && (!S.hourCols.length || actHours(a) > 0)).map(a => a.date.slice(0,7)))].filter(x => !months.has(x));
+    if(need.length) m.push(['warn', `활동은 있는데 출결 파일이 없는 달: <b>${need.map(x => +x.slice(5) + '월').join(', ')}</b> — 이 달의 활동은 꺼 두었습니다. 해당 월 출결 파일을 ①에 추가하면 자동으로 반영됩니다.`]);
+  }
+  msg(m);
+}
+
+function renderSettings(){
+  const st = S.settings;
+  // 학과
+  if(S.hourCols.length){
+    $('deptField').classList.remove('hidden');
+    $('selDept').innerHTML = S.hourCols.map(h => `<option ${h === st.dept ? 'selected' : ''}>${esc(h)}</option>`).join('');
+  } else $('deptField').classList.add('hidden');
+  // 시트
+  const sheets = S.actBook ? S.actBook.wb.SheetNames : [];
+  $('sheetField').classList.toggle('hidden', sheets.length < 2);
+  $('selSheet').innerHTML = sheets.map(n => `<option ${n === S.actSheet ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  // 요일
+  const days = ['월','화','수','목','금'];
+  if(S.acts.some(a => a.dow === '토')) days.push('토');
+  $('selGrade').value = st.grade;
+  const wk = curPeriods();
+  const actDays = new Set(S.acts.filter(isUsed).map(a => a.dow));
+  $('pgridLabel').textContent = `${st.grade}학년 요일별 자율활동 교시 — 교시를 눌러 선택(여러 개 가능, 다시 누르면 해제). 아무것도 안 고르면 '교시 모름'`;
+  $('pgrid').innerHTML = days.map(d => {
+    const sel = parsePerInput(wk[d]) || [];
+    return `<tr class="${actDays.has(d) ? '' : 'noact'}"><td class="dl">${d}</td><td>` +
+      PERIOD_CHOICES.map(p => `<button type="button" class="pbtn ${sel.includes(p) ? 'on' : ''}" data-wkp="${d}|${p}">${p}교시</button>`).join(' ') +
+      `</td><td class="pv">${esc(perLabel(wk[d]))}${actDays.has(d) ? '' : ' · 이 요일 반영 활동 없음'}</td></tr>`;
+  }).join('');
+  $('inpLimit').value = st.limit;
+  $('selOptRatio').value = String(st.optRatio ?? 0.55);
+  document.querySelectorAll('input[name=mode]').forEach(r => r.checked = r.value === st.mode);
+  $('inpSemester').value = st.semester || S.actSemester || '';
+  $('inpRolePeriod').value = S.rolePeriod || '';
+}
+
+function renderActs(){
+  const today = todayISO();
+  let h = `<tr><th style="width:40px">반영</th><th>날짜</th><th>활동 내용 (칩을 눌러 항목 빼기/넣기)</th>${S.hourCols.length ? '<th>시수</th>' : ''}<th>교시</th><th>상태</th></tr>`;
+  for(const a of S.acts){
+    const au = autoUse(a), used = isUsed(a);
+    const chips = a.items.map((it, i) => `<span class="chip ${it.on ? '' : 'skip'}" data-chip="${a.id}|${i}" title="${esc(it.topic.id === 'other' ? '사전에 없는 활동: \"' + it.text + '에 참여함.\"으로 씁니다' : '')}">${esc(it.text)}</span>`).join('');
+    let tag = '';
+    if(a.use != null && a.use !== au.on) tag = `<span class="tag rel">직접 ${a.use ? '켬' : '끔'}</span> `;
+    if(au.why) tag += `<span class="tag ${/출결/.test(au.why) ? 'warn' : 'err'}">${esc(au.why)}</span>`;
+    else tag += '<span class="tag ok">반영</span>';
+    const dft = defaultPerText(a);
+    const opts = [['__default', isAfterSchoolAct(a) ? '방과후 (연주회 기본값)' : `요일 설정 따름 (${perLabel(dft)})`], ['', '교시 모름'],
+      ...PERIOD_CHOICES.map(p => [p, p + '교시']),
+      ['1-4', '1~4교시 (오전)'], ['5-8', '5~8교시 (오후)'], ['1-8', '종일 (1~8교시)'], [AFTER, '방과후 (결석·조퇴만 제외)']];
+    const cur = a.per == null ? '__default' : a.per;
+    if(!opts.some(o => o[0] === cur)) opts.push([cur, perLabel(cur)]);
+    const perSel = `<select data-per="${a.id}">${opts.map(o => `<option value="${esc(o[0])}" ${o[0] === cur ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+    h += `<tr class="${used ? '' : 'off'}">
+      <td><input type="checkbox" data-use="${a.id}" ${used ? 'checked' : ''}></td>
+      <td style="white-space:nowrap">${fmtShort(a.date)}</td>
+      <td>${chips}</td>
+      ${S.hourCols.length ? `<td>${actHours(a) || ''}</td>` : ''}
+      <td class="per">${perSel}</td>
+      <td>${tag}</td></tr>`;
+  }
+  $('tblActs').innerHTML = h;
+}
+
+function renderMatrix(){
+  const acts = usedActs();
+  let nOut = 0, nCheck = 0, nRel = 0;
+  let h = `<tr><th class="nm">번호 성명</th>${acts.map(a => `<th class="v" title="${esc(a.text)}">${fmtShort(a.date).replace('(', '<br>(')}</th>`).join('')}<th>제외</th></tr>`;
+  for(const s of S.students){
+    let row = `<td class="nm">${esc(s.no)} ${esc(s.name)}</td>`, cnt = 0;
+    for(const a of acts){
+      const st = status(s, a);
+      let cls = st.state, sym = '●';
+      if(st.state === 'out'){ sym = '✕'; cnt++; nOut++; }
+      else if(st.state === 'check'){ sym = '?'; nCheck++; }
+      else if(st.related){ cls = 'rel'; sym = '★'; nRel++; }
+      row += `<td><span class="cell ${cls} ${st.manual ? 'manual' : ''}" data-cell="${esc(s.no)}|${a.id}" title="${esc(fmtShort(a.date) + ' ' + a.text + (st.note ? '\n' + st.note : ''))}">${sym}</span></td>`;
+    }
+    h += `<tr>${row}<td>${cnt || ''}</td></tr>`;
+  }
+  $('tblMatrix').innerHTML = acts.length ? h : '<tr><td>반영할 활동이 없습니다. ③에서 활동을 켜 주세요.</td></tr>';
+  $('matrixSummary').innerHTML = `반영 활동 <b>${acts.length}</b>일 · 제외 <b style="color:var(--danger)">${nOut}</b>건 · 확인 필요 <b style="color:var(--warn)">${nCheck}</b>건 · 관련 사유로 참여 처리 <b style="color:var(--rel)">${nRel}</b>건` +
+    (nCheck ? ' — <b>확인 필요</b>는 ②설정에서 요일별 교시를 넣으면 자동으로 판정됩니다.' : '');
+}
+
+function noteHtml(s){
+  const i = s.info || {}; const parts = [];
+  if(i.skipped) parts.push('<span class="c">기존 내용이 있어 건드리지 않음(설정 ②)</span>');
+  if(i.excluded && i.excluded.length) parts.push('<span class="x">제외: ' + i.excluded.map(x => esc(`${fmtShort(x.a.date)} ${x.st.note}`)).join(' / ') + '</span>');
+  if(i.checks && i.checks.length) parts.push('<span class="c">확인 필요: ' + i.checks.map(x => esc(`${fmtShort(x.a.date)} ${x.st.note}`)).join(' / ') + '</span>');
+  if(i.related && i.related.length) parts.push('<span class="r">참여 처리: ' + i.related.map(x => esc(`${fmtShort(x.a.date)} ${x.st.note}`)).join(' / ') + '</span>');
+  if(i.shortened && i.shortened.length) parts.push('<span class="c">글자 수 때문에 짧게 줄임: ' + esc(i.shortened.join(', ')) + '</span>');
+  if(i.dropped && i.dropped.length) parts.push('<span class="d">글자 수 초과로 생략: ' + esc(i.dropped.join(', ')) + '</span>');
+  return parts.join('<br>');
+}
+function counterHtml(s){
+  const t = finalText(s), n = nchars(t), lim = S.settings.limit;
+  const d = dupCount(s);
+  return `<span class="${n > lim ? 'over' : ''}">${n} / ${lim}자 · ${nbytes(t)}바이트${n > lim ? ' — 한도 초과!' : ''}</span>` +
+    (d ? ` <span class="over">· 다른 학생과 같은 문장 ${d}개${d >= 3 ? ' (복붙 의심)' : ''}</span>` : '');
+}
+
+function renderResults(){
+  let h = '<tr><th style="width:110px">학생</th><th style="width:28%">앞에 넣을 문구 (임원 등)</th><th>특기사항</th></tr>';
+  for(const s of S.students){
+    const skipped = mode() === 'skip' && s.existing;
+    h += `<tr data-stu="${esc(s.no)}">
+      <td class="who">${esc(s.no)}번<br>${esc(s.name)}</td>
+      <td>
+        <select data-role="${esc(s.no)}" style="margin-bottom:4px">
+          ${['', '학급회장', '학급부회장', '직접 입력'].map(r => `<option value="${r}" ${s.role === r ? 'selected' : ''}>${r || '역할 없음'}</option>`).join('')}
+        </select>
+        <textarea data-head="${esc(s.no)}" rows="${s.head ? 4 : 1}" placeholder="(필요할 때만) 임원 활동 등 이 학생만의 내용">${esc(s.head)}</textarea>
+      </td>
+      <td>
+        ${s.existing && mode() !== 'replace' ? `<div class="existing"><b>나이스 기존 내용${mode() === 'append' ? ' (이 뒤에 이어 씀)' : ''}:</b> ${esc(s.existing)}</div>` : ''}
+        ${skipped ? '' : `<textarea data-text="${esc(s.no)}" rows="5">${esc(s.text)}</textarea>`}
+        <div class="counter" data-counter="${esc(s.no)}">${counterHtml(s)}
+          ${s.edited ? ' <span class="edited">✎ 직접 고침</span> <button class="btn small ghost" data-regen="' + esc(s.no) + '">다시 만들기</button>' : ''}</div>
+        <div class="notes" data-notes="${esc(s.no)}">${noteHtml(s)}</div>
+      </td></tr>`;
+  }
+  $('tblRes').innerHTML = h;
+  updateSummary();
+}
+function updateRow(s){
+  const ta = document.querySelector(`[data-text="${CSS.escape(s.no)}"]`);
+  if(ta && document.activeElement !== ta) ta.value = s.text;
+  const c = document.querySelector(`[data-counter="${CSS.escape(s.no)}"]`);
+  if(c) c.innerHTML = counterHtml(s) + (s.edited ? ` <span class="edited">✎ 직접 고침</span> <button class="btn small ghost" data-regen="${esc(s.no)}">다시 만들기</button>` : '');
+  const n = document.querySelector(`[data-notes="${CSS.escape(s.no)}"]`);
+  if(n) n.innerHTML = noteHtml(s);
+  updateSummary();
+}
+function updateSummary(){
+  const over = S.students.filter(s => nchars(finalText(s)) > S.settings.limit).length;
+  const empty = S.students.filter(s => !finalText(s)).length;
+  const dupStu = S.students.filter(s => dupCount(s) > 0).length;
+  const dup3 = S.students.filter(s => dupCount(s) >= 3).length;
+  $('resSummary').innerHTML = `학생 ${S.students.length}명` +
+    (over ? ` · <b style="color:var(--danger)">글자 수 초과 ${over}명</b>` : ' · 글자 수 모두 통과') +
+    (dupStu ? ` · <b style="color:var(--danger)">다른 학생과 같은 문장이 있는 학생 ${dupStu}명${dup3 ? ` (복붙 의심 ${dup3}명)` : ''}</b>` : ' · 학생끼리 겹치는 문장 없음') +
+    (empty ? ` · <span style="color:var(--warn)">내용 없음 ${empty}명</span>` : '');
+}
+
+/* ---------------- 내보내기 ----------------
+   이 컴퓨터에서 열었을 때: 브라우저 다운로드(XLSX.writeFile)
+   웹페이지(claude.ai)에서 열었을 때: downloads 기능으로 저장(확인 창이 뜸) */
+let DL = null;
+try{ if(window.claude && window.claude.use) window.claude.use('downloads').then(d => { DL = d; }).catch(() => {}); }catch(e){}
+function notify(kind, text){
+  const el = $('saveMsg'); if(!el) return;
+  el.className = 'savemsg ' + kind; el.textContent = text;
+  clearTimeout(notify.t); notify.t = setTimeout(() => { el.textContent = ''; }, 9000);
+}
+async function saveBook(wb, filename){
+  if(window.claude && window.claude.use){
+    const dl = DL || await window.claude.use('downloads').catch(() => null);
+    if(!dl){ notify('err', '이 화면에서는 파일 저장을 쓸 수 없습니다. 링크를 브라우저에서 직접 열어 주세요.'); return; }
+    try{
+      await dl.save({filename, data: XLSX.write(wb, {bookType: 'xlsx', type: 'array'})});
+      notify('ok', `저장했습니다: ${filename}`);
+    }catch(e){
+      if(e && e.code === 'declined') notify('info', '저장을 취소했습니다.');
+      else notify('err', '저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요. (' + ((e && (e.code || e.message)) || e) + ')');
+    }
+    return;
+  }
+  XLSX.writeFile(wb, filename, {bookType: 'xlsx'});
+}
+let exportArmed = 0;
+function exportNeis(){
+  const over = S.students.filter(s => nchars(finalText(s)) > S.settings.limit);
+  if(over.length && Date.now() - exportArmed > 10000){
+    exportArmed = Date.now();
+    notify('err', `글자 수 한도를 넘는 학생 ${over.length}명(${over.map(s => s.name).join(', ')}) — 나이스 업로드 때 오류가 날 수 있습니다. 그래도 저장하려면 10초 안에 한 번 더 누르세요.`);
+    return;
+  }
+  exportArmed = 0;
+  const ws = S.neis.wb.Sheets[S.neis.sheetName];
+  for(const s of S.students){
+    const addr = XLSX.utils.encode_cell({r: s.r, c: S.neis.colText});
+    const t = finalText(s);
+    ws[addr] = {t: 's', v: t};
+  }
+  const R = XLSX.utils.decode_range(ws['!ref']);
+  if(R.e.c < S.neis.colText){ R.e.c = S.neis.colText; ws['!ref'] = XLSX.utils.encode_range(R); }
+  const base = S.neis.name.replace(/\.(xlsx|xls)$/i, '');
+  saveBook(S.neis.wb, `${base}_작성완료.xlsx`);
+}
+function exportReview(){
+  const rows = [['번호','성명','글자 수','바이트','반영 활동 수','제외된 활동','확인 필요','관련 사유 참여','생략된 활동','특기사항(최종)']];
+  const acts = usedActs();
+  for(const s of S.students){
+    const i = s.info || {}, t = finalText(s);
+    rows.push([s.no, s.name, nchars(t), nbytes(t), acts.length - (i.excluded || []).length,
+      (i.excluded || []).map(x => `${fmtShort(x.a.date)} ${x.a.text} [${x.st.note}]`).join('\n'),
+      (i.checks || []).map(x => `${fmtShort(x.a.date)} ${x.st.note}`).join('\n'),
+      (i.related || []).map(x => `${fmtShort(x.a.date)} ${x.st.note}`).join('\n'),
+      (i.dropped || []).join(', '), t]);
+  }
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:5},{wch:9},{wch:7},{wch:7},{wch:8},{wch:40},{wch:30},{wch:30},{wch:20},{wch:90}];
+  XLSX.utils.book_append_sheet(wb, ws, '검토표');
+  const ar = [['날짜','요일','활동 내용','반영 여부','교시']];
+  for(const a of S.acts) ar.push([a.date, a.dow, a.items.filter(it => it.on).map(it => it.text).join(', '), isUsed(a) ? '반영' : (autoUse(a).why || '끔'), actPerText(a)]);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ar), '활동 목록');
+  saveBook(wb, '자율활동_검토표.xlsx');
+}
+
+/* ---------------- 파일 처리 ---------------- */
+async function handleFiles(kind, files){
+  const errs = [];
+  for(const file of files){
+    try{
+      const wb = await readBook(file);
+      if(kind === 'att'){
+        const {recs, months} = parseAttendance(wb);
+        if(!recs.length && !months.size) throw new Error('출결 행을 찾지 못했습니다("일자·성명·출결구분" 머리글 필요).');
+        S.attFiles = S.attFiles.filter(f => f.name !== file.name);
+        S.attFiles.push({name: file.name, recs, months});
+      } else if(kind === 'act'){
+        const names = wb.SheetNames;
+        const sheet = names.find(n => /자율|자치/.test(n)) || names[0];
+        S.actBook = {wb, name: file.name};
+        loadActSheet(sheet);
+      } else if(kind === 'neis'){
+        const n = parseNeis(wb);
+        S.neis = {wb, name: file.name, ...n};
+        S.students = n.students;
+        S.overrides = {};
+        const g = normNo(n.grade);
+        if(['1','2','3'].includes(g)){ S.settings.grade = g; saveSettings(); }
+      }
+    }catch(e){ errs.push(`${file.name}: ${e.message}`); console.error(e); }
+  }
+  refreshAll();
+  if(errs.length) msg([['err', '읽지 못한 파일 — ' + errs.map(esc).join('<br>')], ...[...$('msgs').children].map(li => [li.className, li.innerHTML])]);
+}
+function loadActSheet(sheet){
+  const r = parseActivity(S.actBook.wb, sheet, S.actBook.name);
+  S.actSheet = sheet; S.acts = r.acts; S.actYear = r.year; S.actSemester = r.semester; S.hourCols = r.hourCols;
+  S.overrides = {};
+  const held = r.acts.filter(a => !r.hourCols.length || Object.values(a.hours).some(v => v > 0));
+  S.rolePeriod = '2026.08.14.-2027.02.28.';
+}
+
+/* ---------------- 이벤트 ---------------- */
+function bindDrop(boxId, inputId, kind){
+  const box = $(boxId), inp = $(inputId);
+  box.addEventListener('click', e => { if(!e.target.closest('button')) inp.click(); });
+  inp.addEventListener('change', () => { handleFiles(kind, [...inp.files]); inp.value = ''; });
+  box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('over'); });
+  box.addEventListener('dragleave', () => box.classList.remove('over'));
+  box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); handleFiles(kind, [...e.dataTransfer.files]); });
+}
+bindDrop('dropAtt', 'fileAtt', 'att');
+bindDrop('dropAct', 'fileAct', 'act');
+bindDrop('dropNeis', 'fileNeis', 'neis');
+
+document.addEventListener('click', e => {
+  const del = e.target.closest('[data-del-att]');
+  if(del){ e.stopPropagation(); S.attFiles.splice(+del.dataset.delAtt, 1); refreshAll(); return; }
+  const pb = e.target.closest('[data-wkp]');
+  if(pb){
+    const [d, p] = pb.dataset.wkp.split('|');
+    const wk = curPeriods();
+    const sel = new Set(parsePerInput(wk[d]) || []);
+    if(sel.has(p)) sel.delete(p); else sel.add(p);
+    wk[d] = [...sel].sort((x, y) => (+x || 0) - (+y || 0)).join(',');
+    saveSettings(); refreshAll(); return;
+  }
+  const chip = e.target.closest('[data-chip]');
+  if(chip){
+    const [id, i] = chip.dataset.chip.split('|'); const a = S.acts.find(x => x.id === id);
+    a.items[+i].on = !a.items[+i].on; refreshAll(); return;
+  }
+  const cell = e.target.closest('[data-cell]');
+  if(cell){
+    const [no, id] = cell.dataset.cell.split('|');
+    const s = S.students.find(x => x.no === no), a = S.acts.find(x => x.id === id);
+    const k = no + '|' + id;
+    const autoIn = autoStatus(s, a).state !== 'out';
+    const curIn = status(s, a).state !== 'out';
+    if(!curIn === autoIn) delete S.overrides[k]; else S.overrides[k] = !curIn;
+    generate(s); renderMatrix(); renderResults(); return;
+  }
+  const rg = e.target.closest('[data-regen]');
+  if(rg){ const s = S.students.find(x => x.no === rg.dataset.regen); s.edited = false; generate(s); renderResults(); return; }
+});
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(t.dataset.use){ const a = S.acts.find(x => x.id === t.dataset.use); const au = autoUse(a).on; a.use = t.checked === au ? null : t.checked; refreshAll(); return; }
+  if(t.dataset.per){ const a = S.acts.find(x => x.id === t.dataset.per); a.per = t.value === '__default' ? null : t.value; refreshAll(); return; }
+  if(t.id === 'selGrade'){ S.settings.grade = t.value; saveSettings(); refreshAll(); return; }
+  if(t.id === 'selDept'){ S.settings.dept = t.value; saveSettings(); refreshAll(); return; }
+  if(t.id === 'selSheet'){
+    try{ loadActSheet(t.value); refreshAll(); }
+    catch(err){ refreshAll(); msg([['err', '이 시트는 읽을 수 없습니다: ' + esc(err.message)]]); }
+    return;
+  }
+  if(t.id === 'inpLimit'){ S.settings.limit = Math.max(50, parseInt(t.value, 10) || 500); saveSettings(); refreshAll(); return; }
+  if(t.id === 'selOptRatio'){ S.settings.optRatio = parseFloat(t.value) || 0.55; saveSettings(); refreshAll(); return; }
+  if(t.name === 'mode'){ S.settings.mode = t.value; saveSettings(); refreshAll(); return; }
+  if(t.id === 'inpSemester'){ S.settings.semester = t.value.trim(); saveSettings(); return; }
+  if(t.id === 'inpRolePeriod'){ S.rolePeriod = t.value.trim(); return; }
+  if(t.dataset.role !== undefined && t.dataset.role){
+    const s = S.students.find(x => x.no === t.dataset.role);
+    s.role = t.value;
+    const sem = S.settings.semester || S.actSemester || '2학기';
+    if(ROLE_TPL[s.role]) s.head = ROLE_TPL[s.role](sem, S.rolePeriod || '기간');
+    else if(!s.role) s.head = '';
+    generate(s); renderResults();
+    const ta = document.querySelector(`[data-head="${CSS.escape(s.no)}"]`); if(ta) ta.focus();
+    return;
+  }
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if(t.dataset.text){
+    const s = S.students.find(x => x.no === t.dataset.text);
+    s.text = t.value; s.edited = true; regRemove(s); regAdd(s, finalText(s)); updateRow(s); return;
+  }
+  if(t.dataset.head){
+    const s = S.students.find(x => x.no === t.dataset.head);
+    s.head = t.value; generate(s); updateRow(s); return;
+  }
+});
+
+$('btnExport').addEventListener('click', exportNeis);
+$('btnReview').addEventListener('click', exportReview);
+window.addEventListener('beforeunload', e => { if(S.students.some(s => s.edited || s.head)){ e.preventDefault(); e.returnValue = ''; } });
+
+if(typeof XLSX === 'undefined'){
+  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#c0392b;color:#fff;padding:12px;font-weight:700">vendor/xlsx.full.min.js 파일이 없습니다. 프로그램 폴더를 통째로 복사했는지 확인하세요.</div>');
+}
+refreshAll();
+window.__app = {S, handleFiles, parseAttendance, parseActivity, splitItems, matchTopic, status, autoStatus, generate, generateAll, finalText, makeSlots, fragments, dupCount, collect, refreshAll, usedActs};
+</script>
+</body>
+</html>

@@ -63,6 +63,10 @@
   .chip{display:inline-block;border:1px solid #cdd8e4;background:#f4f8fc;border-radius:12px;padding:1px 9px;margin:2px 3px 2px 0;font-size:12.5px;cursor:pointer;user-select:none}
   .chip.skip{text-decoration:line-through;background:#f3f3f3;color:#999;border-color:#ddd}
   .tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;white-space:nowrap}
+  .btn-alloff{font-size:11.5px;padding:1px 8px;border-radius:10px;border:1px solid #d0a0a0;background:#fff0f0;color:#8a231a;cursor:pointer;white-space:nowrap}
+  .btn-alloff:hover{background:#ffe0e0}
+  .btn-alloff.restored{border-color:#a0bda0;background:#f0fff4;color:#14602f}
+  .btn-alloff.restored:hover{background:#d8f5e0}
   .tag.warn{background:var(--warn-soft);color:#7a4b00}
   .tag.err{background:var(--danger-soft);color:#8a231a}
   .tag.ok{background:var(--ok-soft);color:#14602f}
@@ -1062,6 +1066,9 @@ function renderActs(){
     if(a.use != null && a.use !== au.on) tag = `<span class="tag rel">직접 ${a.use ? '켬' : '끔'}</span> `;
     if(au.why) tag += `<span class="tag ${/출결/.test(au.why) ? 'warn' : 'err'}">${esc(au.why)}</span>`;
     else tag += '<span class="tag ok">반영</span>';
+    const allOffBtn = a.use === false
+      ? `<button type="button" class="btn-alloff restored" data-alloff="${a.id}">↩ 되돌리기</button>`
+      : `<button type="button" class="btn-alloff" data-alloff="${a.id}">전체 끔</button>`;
     const dft = defaultPerText(a);
     const opts = [['__default', isAfterSchoolAct(a) ? '방과후 (연주회 기본값)' : `요일 설정 따름 (${perLabel(dft)})`], ['', '교시 모름'],
       ...PERIOD_CHOICES.map(p => [p, p + '교시']),
@@ -1075,7 +1082,7 @@ function renderActs(){
       <td>${chips}</td>
       ${S.hourCols.length ? `<td>${actHours(a) || ''}</td>` : ''}
       <td class="per">${perSel}</td>
-      <td>${tag}</td></tr>`;
+      <td>${tag} ${allOffBtn}</td></tr>`;
   }
   $('tblActs').innerHTML = h;
 }
@@ -1304,6 +1311,8 @@ document.addEventListener('click', e => {
     if(!curIn === autoIn) delete S.overrides[k]; else S.overrides[k] = !curIn;
     generate(s); renderMatrix(); renderResults(); return;
   }
+  const ao = e.target.closest('[data-alloff]');
+  if(ao){ const a = S.acts.find(x => x.id === ao.dataset.alloff); a.use = a.use === false ? null : false; refreshAll(); return; }
   const rg = e.target.closest('[data-regen]');
   if(rg){ const s = S.students.find(x => x.no === rg.dataset.regen); s.edited = false; generate(s); renderResults(); return; }
 });

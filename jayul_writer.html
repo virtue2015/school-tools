@@ -574,25 +574,36 @@ function parseActivity(wb, sheetName, fileName){
   if(hdr < 0) throw new Error('"일자" 머리글을 찾지 못했습니다.');
   const H = g[hdr];
 
-  // 헤더 행에서 '일자'가 나타나는 모든 열 → 1학기·2학기 블록 각각 처리
-  const dateCols = H.map((v,i) => nospace(v)==='일자' ? i : -1).filter(i => i>=0);
-
-  const allActs = []; let firstHourCols = null;
-  for(let bi = 0; bi < dateCols.length; bi++){
-    const dateCol = dateCols[bi];
-    const blockEnd = bi+1 < dateCols.length ? dateCols[bi+1] : H.length;
-    let textCol = -1;
-    for(let c = dateCol+1; c < blockEnd; c++) if(H[c] && /내용|누가|활동/.test(H[c])){ textCol=c; break; }
-    if(textCol < 0) for(let c = dateCol+1; c < blockEnd; c++) if(H[c] && nospace(H[c])!=='일자'){ textCol=c; break; }
-    if(textCol < 0) continue;
-    let endCol = blockEnd;
-    for(let c = textCol+1; c < blockEnd; c++) if(nospace(H[c])==='일자'){ endCol=c; break; }
+  // 헤더 행에서 블록 탐색: 병합 셀로 '일자'가 연속 등장해도 안전하게 처리
+  function findBlock(startCol){
+    const dateCol = H.findIndex((v, i) => i >= startCol && nospace(v) === '일자');
+    if(dateCol < 0) return null;
+    let textCol = H.findIndex((v, i) => i > dateCol && /내용|누가|활동/.test(v));
+    if(textCol < 0) textCol = H.findIndex((v, i) => i > dateCol && v && nospace(v) !== '일자');
+    if(textCol < 0) return null;
+    let endCol = H.length;
+    for(let c = textCol + 1; c < H.length; c++) if(nospace(H[c]) === '일자'){ endCol = c; break; }
     const hourCols = [];
-    for(let c = textCol+1; c < endCol; c++) if(H[c]) hourCols.push({c, name: H[c].trim()});
-    if(firstHourCols === null) firstHourCols = hourCols.map(h => h.name);
+    for(let c = textCol + 1; c < endCol; c++) if(H[c]) hourCols.push({c, name: H[c].trim()});
+    return {dateCol, textCol, endCol, hourCols};
+  }
 
+  // 모든 블록(1학기·2학기 등) 수집
+  const blocks = [];
+  let search = 0;
+  while(search < H.length){
+    const b = findBlock(search);
+    if(!b) break;
+    blocks.push(b);
+    search = b.endCol;
+  }
+
+  const allActs = [];
+  const firstHourCols = blocks.length ? blocks[0].hourCols.map(h => h.name) : [];
+  for(let bi = 0; bi < blocks.length; bi++){
+    const {dateCol, textCol, endCol, hourCols} = blocks[bi];
     let lastMonth = null;
-    for(let r = hdr+1; r < g.length; r++){
+    for(let r = hdr + 1; r < g.length; r++){
       const row = g[r];
       if(row.slice(dateCol, endCol).some(v => /합계/.test(v))) continue;
       const text = row[textCol];
@@ -603,22 +614,22 @@ function parseActivity(wb, sheetName, fileName){
       else {
         const md = String(row[dateCol]).match(/^(\d{1,2})\s*[.\/월]\s*(\d{1,2})/);
         if(md){ month = +md[1]; day = +md[2]; }
-        else day = parseInt(row[dateCol+1], 10);
+        else day = parseInt(row[dateCol + 1], 10);
       }
       if(isNaN(month)) month = lastMonth;
       if(!(month >= 1 && month <= 12) || !(day >= 1 && day <= 31)) continue;
       lastMonth = month;
-      const y = full ? +full[1] : (month >= 3 ? year : year+1);
+      const y = full ? +full[1] : (month >= 3 ? year : year + 1);
       const date = `${y}-${pad(month)}-${pad(day)}`;
-      const dow = WEEKDAYS[new Date(y, month-1, day).getDay()];
+      const dow = WEEKDAYS[new Date(y, month - 1, day).getDay()];
       const hours = {};
       for(const hc of hourCols){ const n = parseFloat(row[hc.c]); hours[hc.name] = isNaN(n) ? 0 : n; }
-      const items = splitItems(text).map(t => { const topic = matchTopic(t); return {text:t, topic, on: !topic.skip}; });
-      allActs.push({id:`a${r}_${bi}`, date, dow, text, hours, items, use:null, per:null});
+      const items = splitItems(text).map(t => { const topic = matchTopic(t); return {text: t, topic, on: !topic.skip}; });
+      allActs.push({id: `a${r}_${bi}`, date, dow, text, hours, items, use: null, per: null});
     }
   }
-  allActs.sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  return {acts: allActs, year, semester, hourCols: firstHourCols || []};
+  allActs.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  return {acts: allActs, year, semester, hourCols: firstHourCols};
 }
 
 /* ---------------- ③ 나이스 양식 ---------------- */

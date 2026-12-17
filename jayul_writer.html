@@ -597,7 +597,6 @@ function parseActivity(wb, sheetName, fileName){
     blocks.push(b);
     search = b.endCol;
   }
-
   const allActs = [];
   const firstHourCols = blocks.length ? blocks[0].hourCols.map(h => h.name) : [];
   for(let bi = 0; bi < blocks.length; bi++){

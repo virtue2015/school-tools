@@ -280,6 +280,7 @@ const TOPICS = [
   {id:'festival', re:/무용제|예술제|축제|전시회|미술제/, cluster:'arts', useText:true},
 ];
 const OTHER_TOPIC = {id:'other', cluster:'other', useText:true};
+const SCHOOLTRIP_TOPIC = {id:'schooltrip', cluster:'arts', useText:false};
 
 /* 문장 조각 사전 — [앞부분] × [연결] × [마무리]를 조합해 학생마다 다른 문장을 만든다.
    조각을 늘릴수록 조합 수가 늘어 복붙 의심이 줄어든다. (마무리는 반드시 '.'으로 끝낼 것) */
@@ -298,6 +299,7 @@ const V = {
   audOpen: n => [`${n}에서 `, `${n}에 관객으로 참여하여 `, `${n}에 참석하여 `],
   perfOpen: n => [`${n}에 연주자로 참여하여 `, `${n}에 연주자로 무대에 올라 `, `${n}에서 연주를 맡아 `],
   cultOpen: n => [`${n}에 참여하여 `, `${n}${OBJ(n)} 통해 `, `${n}에서 `],
+  tripOpen: ['수학여행에 참여하여 ', '수학여행 기간 동안 ', '수학여행에서 ', '친구들과 함께한 수학여행에 참여하여 ', '학교 밖에서 진행된 수학여행에서 '],
 
   /* ── 뒷부분 = [배운 점 A] + [태도·깨달음 B] — 학생마다 다르게 배정 ──
      A는 '…하고 / …하며 '로 끝나고, B는 '…함. / …음. / …기름.'처럼 마침표로 끝난다.
@@ -375,6 +377,12 @@ const V = {
       '새로운 예술 경험을 적극적으로 즐기며 ', '직접 보고 느낀 경험을 바탕으로 ', '예술이 삶과 맞닿아 있음을 느끼며 '],
     B: ['예술적 안목과 감수성을 넓힘.', '예술가로서의 시야를 넓힘.', '자신의 전공 예술을 다른 시각으로 바라보는 계기를 마련함.', '예술에 대한 관심과 이해를 깊게 함.',
       '성숙한 관람 태도를 보임.', '문화 예술의 가치를 새롭게 인식함.', '친구들과 경험을 나누며 공동체 의식을 기름.'],
+  },
+  trip: {
+    A: ['다양한 역사 유적지와 문화유산을 탐방하며 ', '여러 지역의 역사·문화를 직접 체험하며 ', '낯선 환경에서 급우들과 협력하며 ',
+      '현장 체험을 통해 교과 지식을 연결하며 ', '학교 밖 환경에서 급우들과 함께 생활하며 '],
+    B: ['우리 역사와 문화에 대한 관심과 애정을 키움.', '교실에서 얻기 어려운 살아있는 경험을 쌓음.', '공동체 의식과 협동의 중요성을 직접 체득함.',
+      '새로운 환경에서 유연하게 적응하며 도전 의식을 보임.', '또래와의 소통과 배려를 통해 학교생활의 즐거움을 느낌.'],
   },
   fest: {
     A: ['다른 전공 친구들의 무대를 감상하며 ', '다양한 예술 장르의 표현 방식을 접하며 ', '동료들의 무대를 통해 ', '무대 예절을 지키며 공연을 감상하고 ',
@@ -754,7 +762,10 @@ function collect(stu){
     if(st.related) related.push({a, st});
     for(const it of a.items){
       if(!it.on) continue;
-      const t = it.topic, name = itemName(it);
+      let t = it.topic, name = itemName(it);
+      if(t.id === 'culture' && S.settings.grade === '2' && a.date.slice(5, 7) === '04'){
+        t = SCHOOLTRIP_TOPIC; name = '수학여행';
+      }
       const key = (t.useText || t.id === 'other') ? t.id + ':' + nospace(name) : t.id;
       let e = map.get(key);
       if(!e){ e = {key, topic: t, name, count: 0, first: a.date, performer: false}; map.set(key, e); }
@@ -847,6 +858,8 @@ function makeSlots(entries){
     if(e.topic.id === 'concert'){
       if(e.performer) add('perf:' + n, 'perf', 7, 5, n + '(연주)', V.perfOpen(n), V.perf, `${n}(연주자)`);
       else add('aud:' + n, 'aud', 7, 5, n, V.audOpen(n), V.aud, n);
+    } else if(e.topic.id === 'schooltrip'){
+      add('trip', 'trip', 7, 4, '수학여행', V.tripOpen, V.trip, '수학여행');
     } else if(e.topic.id === 'culture'){
       const nn = /(활동|학습)$/.test(n) ? n : n + ' 활동';
       add('cult:' + n, 'cult', 7, 4, n, V.cultOpen(nn), V.cult, nn);

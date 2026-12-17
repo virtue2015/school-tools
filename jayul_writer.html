@@ -573,41 +573,52 @@ function parseActivity(wb, sheetName, fileName){
   const hdr = g.findIndex(row => row.some(v => nospace(v) === '일자'));
   if(hdr < 0) throw new Error('"일자" 머리글을 찾지 못했습니다.');
   const H = g[hdr];
-  const dateCol = H.findIndex(v => nospace(v) === '일자');
-  let textCol = H.findIndex(v => /내용|누가|활동/.test(v));
-  if(textCol < 0) textCol = H.findIndex((v, i) => i > dateCol && v && nospace(v) !== '일자');
-  // 같은 시트에 블록이 여러 개(미술/무용/음악)인 경우: 다음 '일자' 열 전까지만 본다
-  let endCol = H.length;
-  for(let c = textCol + 1; c < H.length; c++) if(nospace(H[c]) === '일자'){ endCol = c; break; }
-  const hourCols = [];
-  for(let c = textCol + 1; c < endCol; c++) if(H[c]) hourCols.push({c, name: H[c].trim()});
 
-  const acts = []; let lastMonth = null;
-  for(let r = hdr + 1; r < g.length; r++){
-    const row = g[r];
-    if(row.slice(0, endCol).some(v => /합계/.test(v))) break;
-    const text = row[textCol];
-    if(!text) continue;
-    let month = parseInt(row[dateCol], 10), day = NaN;
-    const full = String(row[dateCol]).match(DATE_RE);
-    if(full){ month = +full[2]; day = +full[3]; }
-    else {
-      const md = String(row[dateCol]).match(/^(\d{1,2})\s*[.\/월]\s*(\d{1,2})/);
-      if(md){ month = +md[1]; day = +md[2]; }
-      else day = parseInt(row[dateCol + 1], 10);
+  // 헤더 행에서 '일자'가 나타나는 모든 열 → 1학기·2학기 블록 각각 처리
+  const dateCols = H.map((v,i) => nospace(v)==='일자' ? i : -1).filter(i => i>=0);
+
+  const allActs = []; let firstHourCols = null;
+  for(let bi = 0; bi < dateCols.length; bi++){
+    const dateCol = dateCols[bi];
+    const blockEnd = bi+1 < dateCols.length ? dateCols[bi+1] : H.length;
+    let textCol = -1;
+    for(let c = dateCol+1; c < blockEnd; c++) if(H[c] && /내용|누가|활동/.test(H[c])){ textCol=c; break; }
+    if(textCol < 0) for(let c = dateCol+1; c < blockEnd; c++) if(H[c] && nospace(H[c])!=='일자'){ textCol=c; break; }
+    if(textCol < 0) continue;
+    let endCol = blockEnd;
+    for(let c = textCol+1; c < blockEnd; c++) if(nospace(H[c])==='일자'){ endCol=c; break; }
+    const hourCols = [];
+    for(let c = textCol+1; c < endCol; c++) if(H[c]) hourCols.push({c, name: H[c].trim()});
+    if(firstHourCols === null) firstHourCols = hourCols.map(h => h.name);
+
+    let lastMonth = null;
+    for(let r = hdr+1; r < g.length; r++){
+      const row = g[r];
+      if(row.slice(dateCol, endCol).some(v => /합계/.test(v))) continue;
+      const text = row[textCol];
+      if(!text) continue;
+      let month = parseInt(row[dateCol], 10), day = NaN;
+      const full = String(row[dateCol]).match(DATE_RE);
+      if(full){ month = +full[2]; day = +full[3]; }
+      else {
+        const md = String(row[dateCol]).match(/^(\d{1,2})\s*[.\/월]\s*(\d{1,2})/);
+        if(md){ month = +md[1]; day = +md[2]; }
+        else day = parseInt(row[dateCol+1], 10);
+      }
+      if(isNaN(month)) month = lastMonth;
+      if(!(month >= 1 && month <= 12) || !(day >= 1 && day <= 31)) continue;
+      lastMonth = month;
+      const y = full ? +full[1] : (month >= 3 ? year : year+1);
+      const date = `${y}-${pad(month)}-${pad(day)}`;
+      const dow = WEEKDAYS[new Date(y, month-1, day).getDay()];
+      const hours = {};
+      for(const hc of hourCols){ const n = parseFloat(row[hc.c]); hours[hc.name] = isNaN(n) ? 0 : n; }
+      const items = splitItems(text).map(t => { const topic = matchTopic(t); return {text:t, topic, on: !topic.skip}; });
+      allActs.push({id:`a${r}_${bi}`, date, dow, text, hours, items, use:null, per:null});
     }
-    if(isNaN(month)) month = lastMonth;
-    if(!(month >= 1 && month <= 12) || !(day >= 1 && day <= 31)) continue;
-    lastMonth = month;
-    const y = full ? +full[1] : (month >= 3 ? year : year + 1);
-    const date = `${y}-${pad(month)}-${pad(day)}`;
-    const dow = WEEKDAYS[new Date(y, month - 1, day).getDay()];
-    const hours = {};
-    for(const hc of hourCols){ const n = parseFloat(row[hc.c]); hours[hc.name] = isNaN(n) ? 0 : n; }
-    const items = splitItems(text).map(t => { const topic = matchTopic(t); return {text: t, topic, on: !topic.skip}; });
-    acts.push({id: 'a' + r, date, dow, text, hours, items, use: null, per: null});
   }
-  return {acts, year, semester, hourCols: hourCols.map(h => h.name)};
+  allActs.sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  return {acts: allActs, year, semester, hourCols: firstHourCols || []};
 }
 
 /* ---------------- ③ 나이스 양식 ---------------- */

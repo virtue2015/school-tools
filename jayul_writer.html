@@ -428,7 +428,7 @@ const S = {
 const EMPTY_WEEK = () => ({'월':'','화':'','수':'','목':'','금':'','토':''});
 const PERIOD_CHOICES = ['1','2','3','4','5','6','7','8'];
 function loadSettings(){
-  const def = {dept:'', grade:'2', periodsByGrade:{}, limit:500, mode:'append', semester:'', optRatio:0.55};
+  const def = {dept:'', grade:'2', periodsByGrade:{}, limit:300, mode:'append', semester:'', optRatio:0.55};
   try{
     const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
     if(s){
@@ -1353,7 +1353,7 @@ document.addEventListener('change', e => {
     catch(err){ refreshAll(); msg([['err', '이 시트는 읽을 수 없습니다: ' + esc(err.message)]]); }
     return;
   }
-  if(t.id === 'inpLimit'){ S.settings.limit = Math.max(50, parseInt(t.value, 10) || 500); saveSettings(); refreshAll(); return; }
+  if(t.id === 'inpLimit'){ S.settings.limit = Math.max(50, parseInt(t.value, 10) || 300); saveSettings(); refreshAll(); return; }
   if(t.id === 'selOptRatio'){ S.settings.optRatio = parseFloat(t.value) || 0.55; saveSettings(); refreshAll(); return; }
   if(t.name === 'mode'){ S.settings.mode = t.value; saveSettings(); refreshAll(); return; }
   if(t.id === 'inpSemester'){ S.settings.semester = t.value.trim(); saveSettings(); return; }

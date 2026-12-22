@@ -188,12 +188,12 @@
       <label><input type="radio" name="mode" value="skip"> 건드리지 않기</label>
     </div>
     <div class="field">
-      <label>임원 표기 학기</label>
-      <input type="text" id="inpSemester" style="width:70px">
+      <label>1학기 임원 임기</label>
+      <input type="text" id="inpPeriod1" style="width:200px" placeholder="2026.03.01.-2026.08.13.">
     </div>
     <div class="field">
-      <label>임원 임기 (회장·부회장 문구에 들어감)</label>
-      <input type="text" id="inpRolePeriod" style="width:220px" placeholder="2026.08.14.-2027.02.28.">
+      <label>2학기 임원 임기</label>
+      <input type="text" id="inpPeriod2" style="width:200px" placeholder="2026.08.14.-2027.02.28.">
     </div>
   </div>
   <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e8e8e8;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -447,6 +447,8 @@ const S = {
   neis: null,          // {wb, name, sheetName, colText, students}
   students: [],
   overrides: {},       // 'no|actId' -> true/false
+  rolePeriod1: '',     // 1학기 임원 임기
+  rolePeriod2: '',     // 2학기 임원 임기
   settings: loadSettings(),
 };
 
@@ -1107,8 +1109,8 @@ function renderSettings(){
   $('inpLimit').value = st.limit;
   $('selOptRatio').value = String(st.optRatio ?? 0.55);
   document.querySelectorAll('input[name=mode]').forEach(r => r.checked = r.value === st.mode);
-  $('inpSemester').value = st.semester || S.actSemester || '';
-  $('inpRolePeriod').value = S.rolePeriod || '';
+  $('inpPeriod1').value = S.rolePeriod1 || '';
+  $('inpPeriod2').value = S.rolePeriod2 || '';
 }
 
 function renderActs(){
@@ -1190,6 +1192,7 @@ function renderResults(){
         <select data-role="${esc(s.no)}" style="margin-bottom:4px">
           ${['', '학급회장', '학급부회장', '직접 입력'].map(r => `<option value="${r}" ${s.role === r ? 'selected' : ''}>${r || '역할 없음'}</option>`).join('')}
         </select>
+        ${['학급회장','학급부회장'].includes(s.role) ? `<select data-rolesem="${esc(s.no)}" style="margin-left:4px;margin-bottom:4px"><option value="1학기" ${s.roleSem==='1학기'?'selected':''}>1학기</option><option value="2학기" ${(s.roleSem||'2학기')==='2학기'?'selected':''}>2학기</option></select>` : ''}
         <textarea data-head="${esc(s.no)}" rows="${s.head ? 4 : 1}" placeholder="(필요할 때만) 임원 활동 등 이 학생만의 내용">${esc(s.head)}</textarea>
       </td>
       <td>
@@ -1322,8 +1325,6 @@ function loadActSheet(sheet){
   const r = parseActivity(S.actBook.wb, sheet, S.actBook.name);
   S.actSheet = sheet; S.acts = r.acts; S.actYear = r.year; S.actSemester = r.semester; S.hourCols = r.hourCols;
   S.overrides = {};
-  const held = r.acts.filter(a => !r.hourCols.length || Object.values(a.hours).some(v => v > 0));
-  S.rolePeriod = '2026.08.14.-2027.02.28.';
 }
 
 /* ---------------- 이벤트 ---------------- */
@@ -1386,13 +1387,23 @@ document.addEventListener('change', e => {
   if(t.id === 'inpLimit'){ S.settings.limit = Math.max(50, parseInt(t.value, 10) || 300); saveSettings(); refreshAll(); return; }
   if(t.id === 'selOptRatio'){ S.settings.optRatio = parseFloat(t.value) || 0.55; saveSettings(); refreshAll(); return; }
   if(t.name === 'mode'){ S.settings.mode = t.value; saveSettings(); refreshAll(); return; }
-  if(t.id === 'inpSemester'){ S.settings.semester = t.value.trim(); saveSettings(); return; }
-  if(t.id === 'inpRolePeriod'){ S.rolePeriod = t.value.trim(); return; }
-  if(t.dataset.role !== undefined && t.dataset.role){
-    const s = S.students.find(x => x.no === t.dataset.role);
+  if(t.id === 'inpPeriod1'){ S.rolePeriod1 = t.value.trim(); return; }
+  if(t.id === 'inpPeriod2'){ S.rolePeriod2 = t.value.trim(); return; }
+  if(t.dataset.rolesem !== undefined){
+    const s = S.students.find(x => x.no === t.dataset.rolesem); if(!s) return;
+    s.roleSem = t.value;
+    const per = s.roleSem === '1학기' ? (S.rolePeriod1 || '기간') : (S.rolePeriod2 || '기간');
+    if(ROLE_TPL[s.role]) s.head = ROLE_TPL[s.role](s.roleSem, per);
+    generate(s); renderResults();
+    const ta = document.querySelector(`[data-head="${CSS.escape(s.no)}"]`); if(ta) ta.focus();
+    return;
+  }
+  if(t.dataset.role !== undefined && t.dataset.role !== undefined){
+    const s = S.students.find(x => x.no === t.dataset.role); if(!s) return;
     s.role = t.value;
-    const sem = S.settings.semester || S.actSemester || '2학기';
-    if(ROLE_TPL[s.role]) s.head = ROLE_TPL[s.role](sem, S.rolePeriod || '기간');
+    if(!s.roleSem) s.roleSem = '2학기';
+    const per = s.roleSem === '1학기' ? (S.rolePeriod1 || '기간') : (S.rolePeriod2 || '기간');
+    if(ROLE_TPL[s.role]) s.head = ROLE_TPL[s.role](s.roleSem, per);
     else if(!s.role) s.head = '';
     generate(s); renderResults();
     const ta = document.querySelector(`[data-head="${CSS.escape(s.no)}"]`); if(ta) ta.focus();
@@ -1431,7 +1442,7 @@ function exportState(){
     v: 2,
     settings: S.settings,
     students: S.students.map(s => ({
-      no: s.no, name: s.name, role: s.role || '',
+      no: s.no, name: s.name, role: s.role || '', roleSem: s.roleSem || '',
       existing: s.existing || '', head: s.head || '',
       text: s.text || '', edited: !!s.edited
     })),
@@ -1446,7 +1457,8 @@ function exportState(){
     hourCols: S.hourCols,
     actSemester: S.actSemester,
     actYear: S.actYear,
-    rolePeriod: S.rolePeriod || ''
+    rolePeriod1: S.rolePeriod1 || '',
+    rolePeriod2: S.rolePeriod2 || ''
   };
   const blob = new Blob([JSON.stringify(state)], {type: 'application/json'});
   const url = URL.createObjectURL(blob);
@@ -1463,7 +1475,7 @@ function importState(json){
 
     if(state.v === 2){
       // 학생 복원
-      S.students = (state.students || []).map(sv => ({...sv}));
+      S.students = (state.students || []).map(sv => ({...sv, roleSem: sv.roleSem || ''}));
       S.neis = {name: '(작업 파일에서 복원)'};
       // 활동 복원
       S.acts = (state.acts || []).map(ao => ({
@@ -1474,7 +1486,8 @@ function importState(json){
       S.hourCols    = state.hourCols    || [];
       S.actSemester = state.actSemester || '';
       S.actYear     = state.actYear     || null;
-      S.rolePeriod  = state.rolePeriod  || '';
+      S.rolePeriod1 = state.rolePeriod1 || state.rolePeriod || '';
+      S.rolePeriod2 = state.rolePeriod2 || state.rolePeriod || '';
       // 출결 복원
       S.attFiles = (state.attFiles || []).map(f => ({name: f.name, months: new Set(f.months), recs: f.recs}));
       // 오버라이드 복원

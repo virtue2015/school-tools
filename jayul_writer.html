@@ -423,14 +423,6 @@ const V = {
   },
 
   /* ── 짧게 줄일 때 ── */
-  /* ── 기타 활동 공통 뒷부분 (other 슬롯용, 어느 활동 뒤에 붙어도 자연스럽게) ── */
-  otherA: ['주어진 활동에 적극 임하며 ', '진지한 자세로 참여하며 ', '맡은 활동에 집중하며 ',
-    '새로운 내용을 배우며 ', '성실하게 활동에 참여하며 '],
-  otherB: ['알찬 학교생활을 보내는 경험으로 삼음.', '다양한 경험을 통해 성장함.',
-    '자신을 돌아보는 계기로 삼음.', '새로운 지식과 경험을 쌓음.',
-    '학교생활의 소중함을 되새김.', '배움에 임하는 자세를 돌아보는 기회로 삼음.',
-    '성실한 태도로 학교생활에 임하고자 하는 의지를 보임.'],
-  /* ── 짧게 줄일 때 ── */
   shortPre: [''],
   shortEnd: w => ['에 참여함.', '에 성실히 참여함.', '에 적극적으로 참여함.', '에 성실한 태도로 참여함.',
     '에 빠짐없이 참여함.', '에 적극적인 태도로 임함.'],
@@ -912,11 +904,9 @@ function makeSlots(entries){
       add('fest:' + n, 'fest', 7, 4, n, V.cultOpen(n), V.fest, n, '예술행사');
     }
   }
-  for(const e of by('other')){
-    const oOpens = combos([V.intro, V.verb(e.name).map(v => e.name + v)]);
-    out.push({key: 'other:'+e.name, kind: 'other:'+e.name, order: 8, prio: 5, label: e.name, nm: e.name, shortNm: e.name,
-      opens: oOpens, tails: combos([V.otherA, V.otherB])});
-  }
+  for(const e of by('other'))
+    out.push({key: 'other:'+e.name, order: 8, prio: 5, label: e.name, nm: e.name, shortNm: e.name,
+      cands: combos([[e.name], V.otherEnd(e.name)]), dropIfDup: true});
   return out.sort((a, b) => a.order - b.order);
 }
 
@@ -945,7 +935,11 @@ function mergedCands(names){
 }
 
 function fit(slots, budget, no){
-  const st = slots.map(s => { const p = pickSlot(s, no); return {...s, full: p.text, tailKey: p.tailKey, mode: 'full'}; });
+  const st = slots.map(s => {
+    const p = pickSlot(s, no);
+    const mode = (s.dropIfDup && clashes(p.text, no) > 0) ? 'drop' : 'full';
+    return {...s, full: p.text, tailKey: p.tailKey, mode};
+  });
   const text = () => {
     const live = st.filter(s => s.mode !== 'drop');
     const shorts = live.filter(s => s.mode === 'short');

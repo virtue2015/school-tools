@@ -191,6 +191,13 @@
       <input type="text" id="inpRolePeriod" style="width:220px" placeholder="2026.08.14.-2027.02.28.">
     </div>
   </div>
+  <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e8e8e8;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <span style="font-size:13px;color:#555;font-weight:500">작업 저장 / 불러오기</span>
+    <button class="btn small" id="btnExport">💾 작업 저장</button>
+    <button class="btn small" id="btnImport">📂 작업 불러오기</button>
+    <input type="file" id="fileImport" accept=".json" style="display:none">
+    <span style="font-size:12px;color:#888">엑셀 파일을 먼저 업로드한 뒤 불러오기 하세요.</span>
+  </div>
 </section>
 
 <!-- 3. 활동 목록 -->
@@ -1389,6 +1396,73 @@ window.addEventListener('beforeunload', e => { if(S.students.some(s => s.edited 
 if(typeof XLSX === 'undefined'){
   document.body.insertAdjacentHTML('afterbegin', '<div style="background:#c0392b;color:#fff;padding:12px;font-weight:700">vendor/xlsx.full.min.js 파일이 없습니다. 프로그램 폴더를 통째로 복사했는지 확인하세요.</div>');
 }
+/* ── 작업 저장 / 불러오기 ── */
+function exportState(){
+  if(!S.acts.length && !S.students.length){ msg([['warn','저장할 작업 내용이 없습니다.']]); return; }
+  const actKey = a => a.date + '|' + nospace(a.text);
+  const state = {
+    v: 1,
+    settings: S.settings,
+    acts: S.acts
+      .filter(a => a.use !== null || a.per !== null || a.items.some(it => !it.on))
+      .map(a => ({k: actKey(a), use: a.use, per: a.per, items: a.items.map(it => it.on)})),
+    overrides: Object.fromEntries(
+      Object.entries(S.overrides).map(([k, v]) => {
+        const [no, aid] = k.split('|');
+        const a = S.acts.find(x => x.id === aid);
+        return a ? [no + '|' + actKey(a), v] : null;
+      }).filter(Boolean)
+    ),
+    students: S.students
+      .filter(s => s.edited || s.head)
+      .map(s => ({no: s.no, text: s.text, edited: !!s.edited, head: s.head || ''}))
+  };
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `자율활동_작업_${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  msg([['ok', '작업 파일을 저장했습니다.']]);
+}
+function importState(json){
+  try {
+    const state = JSON.parse(json);
+    if(state.v !== 1) throw new Error('지원하지 않는 형식입니다.');
+    if(state.settings) { Object.assign(S.settings, state.settings); saveSettings(); }
+    if(S.acts.length){
+      const actMap = new Map(S.acts.map(a => [a.date + '|' + nospace(a.text), a]));
+      for(const ao of (state.acts || [])){
+        const a = actMap.get(ao.k); if(!a) continue;
+        a.use = ao.use; a.per = ao.per;
+        ao.items.forEach((on, i) => { if(a.items[i]) a.items[i].on = on; });
+      }
+      S.overrides = {};
+      for(const [k, v] of Object.entries(state.overrides || {})){
+        const sep = k.indexOf('|');
+        const no = k.slice(0, sep), ak = k.slice(sep + 1);
+        const a = actMap.get(ak); if(!a) continue;
+        S.overrides[no + '|' + a.id] = v;
+      }
+    }
+    if(S.students.length){
+      const stuMap = new Map(S.students.map(s => [s.no, s]));
+      for(const sv of (state.students || [])){
+        const s = stuMap.get(sv.no); if(!s) continue;
+        s.text = sv.text; s.edited = sv.edited; s.head = sv.head;
+      }
+    }
+    refreshAll();
+    msg([['ok', '작업 파일을 불러왔습니다. 활동 / 출결 / 나이스 파일을 아직 올리지 않으셨다면 올려주세요.']]);
+  } catch(e) { msg([['err', '불러오기 실패: ' + esc(e.message)]]); }
+}
+document.getElementById('btnExport').addEventListener('click', exportState);
+document.getElementById('btnImport').addEventListener('click', () => $('fileImport').click());
+document.getElementById('fileImport').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader(); r.onload = ev => importState(ev.target.result); r.readAsText(f);
+  e.target.value = '';
+});
+
 refreshAll();
 window.__app = {S, handleFiles, parseAttendance, parseActivity, splitItems, matchTopic, status, autoStatus, generate, generateAll, finalText, makeSlots, fragments, dupCount, collect, refreshAll, usedActs};
 </script>

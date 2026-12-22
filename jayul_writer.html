@@ -1070,7 +1070,7 @@ function renderSettings(){
     $('selDept').innerHTML = S.hourCols.map(h => `<option ${h === st.dept ? 'selected' : ''}>${esc(h)}</option>`).join('');
   } else $('deptField').classList.add('hidden');
   // 시트
-  const sheets = S.actBook ? S.actBook.wb.SheetNames : [];
+  const sheets = S.actBook && S.actBook.wb ? S.actBook.wb.SheetNames : [];
   $('sheetField').classList.toggle('hidden', sheets.length < 2);
   $('selSheet').innerHTML = sheets.map(n => `<option ${n === S.actSheet ? 'selected' : ''}>${esc(n)}</option>`).join('');
   // 요일

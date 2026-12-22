@@ -400,7 +400,7 @@ const V = {
   },
 
   /* ── 짧게 줄일 때 ── */
-  shortPre: ['', '또한 ', '이 밖에 ', '그 외에도 ', '아울러 '],
+  shortPre: [''],
   shortEnd: w => ['에 참여함.', '에 성실히 참여함.', '에 적극적으로 참여함.', `${OBJ(w)} 이수함.`, '에 성실한 태도로 참여함.'],
   otherEnd: w => ['에 참여함.', '에 성실히 참여함.', '에 적극적으로 참여함.', `${OBJ(w)} 이수함.`, '에 진지한 태도로 참여함.'],
 };
@@ -839,48 +839,48 @@ function chooseUnique(cands, no){
 function makeSlots(entries){
   const by = c => entries.filter(e => e.topic.cluster === c);
   const out = [];
-  const add = (key, kind, order, prio, label, opens, pool, nm) =>
-    out.push({key, kind, order, prio, label, opens, tails: combos([pool.A, pool.B]), nm});
+  const add = (key, kind, order, prio, label, opens, pool, nm, shortNm) =>
+    out.push({key, kind, order, prio, label, opens, tails: combos([pool.A, pool.B]), nm, shortNm: shortNm || nm});
 
-  for(const e of by('self')) add('election', 'election', 1, 8, e.name, V.electionOpen, V.election, '학급 임원 선거');
+  for(const e of by('self')) add('election', 'election', 1, 8, e.name, V.electionOpen, V.election, '학급 임원 선거', '학급 임원 선거');
 
   const prevent = by('prevent');
   for(const e of by('violence')){
-    if(e.count >= 2) add('violence', 'violence', 2, 7, e.name, combos([V.vioOpen, V.vioVerb]), V.violence, '학교폭력 예방교육');
+    if(e.count >= 2) add('violence', 'violence', 2, 7, e.name, combos([V.vioOpen, V.vioVerb]), V.violence, '학교폭력 예방교육', '학교폭력 예방교육');
     else prevent.unshift(e);
   }
-  const cluster = (key, order, prio, list, pool) => {
+  const cluster = (key, order, prio, list, pool, shortNm) => {
     if(!list.length) return;
     const names = listNames(list);
-    add(key, key, order, prio, list.map(e => e.name).join(', '), combos([V.intro, V.verb(names).map(v => names + v)]), pool, names);
+    add(key, key, order, prio, list.map(e => e.name).join(', '), combos([V.intro, V.verb(names).map(v => names + v)]), pool, names, shortNm);
   };
-  cluster('prevent', 3, 6, prevent, V.prevent);
-  cluster('safety', 4, 3, by('safety'), V.safety);
-  cluster('civic', 5, 2, by('civic'), V.civic);
+  cluster('prevent', 3, 6, prevent, V.prevent, '예방교육');
+  cluster('safety', 4, 3, by('safety'), V.safety, '안전교육');
+  cluster('civic', 5, 2, by('civic'), V.civic, '시민·인성교육');
 
   for(const e of by('service')){
-    if(e.topic.id === 'svc_edu') add('svc_edu', 'svcEdu', 6, 4, '봉사활동 소양교육', V.svcEduOpen, V.svcEdu, '봉사활동 소양교육');
-    else if(e.topic.id === 'svc_env') add('svc_env', 'svcEnv', 6, 4, '환경보호 봉사활동', V.svcEnvOpen, V.svcEnv, '환경보호 봉사활동');
-    else add('svc:' + e.name, 'svc', 6, 4, e.name, V.svcOpen(e.name), V.svc, e.name);
+    if(e.topic.id === 'svc_edu') add('svc_edu', 'svcEdu', 6, 4, '봉사활동 소양교육', V.svcEduOpen, V.svcEdu, '봉사활동 소양교육', '봉사 소양교육');
+    else if(e.topic.id === 'svc_env') add('svc_env', 'svcEnv', 6, 4, '환경보호 봉사활동', V.svcEnvOpen, V.svcEnv, '환경보호 봉사활동', '환경보호 봉사');
+    else add('svc:' + e.name, 'svc', 6, 4, e.name, V.svcOpen(e.name), V.svc, e.name, '봉사활동');
   }
   for(const e of by('arts')){
     const n = e.name;
     if(e.topic.id === 'concert'){
-      if(e.performer) add('perf:' + n, 'perf', 7, 5, n + '(연주)', V.perfOpen(n), V.perf, `${n}(연주자)`);
-      else add('aud:' + n, 'aud', 7, 5, n, V.audOpen(n), V.aud, n);
+      if(e.performer) add('perf:' + n, 'perf', 7, 5, n + '(연주)', V.perfOpen(n), V.perf, `${n}(연주자)`, '연주');
+      else add('aud:' + n, 'aud', 7, 5, n, V.audOpen(n), V.aud, n, '연주회 관람');
     } else if(e.topic.id === 'schooltrip'){
-      add('trip', 'trip', 7, 4, '체험학습(역사문화)', V.tripOpen, V.trip, '체험학습(역사문화)');
+      add('trip', 'trip', 7, 4, '체험학습(역사문화)', V.tripOpen, V.trip, '체험학습(역사문화)', '현장 체험학습');
     } else if(e.topic.id === 'retreat'){
-      add('retreat', 'retreat', 7, 4, '체험학습(협동)', V.retreatOpen, V.retreat, '체험학습(협동)');
+      add('retreat', 'retreat', 7, 4, '체험학습(협동)', V.retreatOpen, V.retreat, '체험학습(협동)', '체험학습');
     } else if(e.topic.id === 'culture'){
       const nn = /(활동|학습)$/.test(n) ? n : n + ' 활동';
-      add('cult:' + n, 'cult', 7, 4, n, V.cultOpen(nn), V.cult, nn);
+      add('cult:' + n, 'cult', 7, 4, n, V.cultOpen(nn), V.cult, nn, '문화 체험학습');
     } else {
-      add('fest:' + n, 'fest', 7, 4, n, V.cultOpen(n), V.fest, n);
+      add('fest:' + n, 'fest', 7, 4, n, V.cultOpen(n), V.fest, n, '예술행사');
     }
   }
   for(const e of by('other'))
-    out.push({key: 'other:' + e.name, order: 8, prio: 5, label: e.name, nm: e.name, cands: combos([V.shortPre, [e.name], V.otherEnd(e.name)])});
+    out.push({key: 'other:' + e.name, order: 8, prio: 5, label: e.name, nm: e.name, shortNm: e.name, cands: combos([[e.name], V.otherEnd(e.name)])});
   return out.sort((a, b) => a.order - b.order);
 }
 
@@ -917,9 +917,9 @@ function fit(slots, budget, no){
     for(const s of live){
       if(s.mode === 'short'){
         if(shorts.length >= 2){
-          if(!placed){ parts.push(chooseUnique(shuffled(mergedCands(shorts.map(x => x.nm)), no + '|merged'), no)); placed = true; }
+          if(!placed){ parts.push(chooseUnique(shuffled(mergedCands(shorts.map(x => x.shortNm)), no + '|merged'), no)); placed = true; }
         } else {
-          parts.push(chooseUnique(shuffled(combos([V.shortPre, [s.nm], V.shortEnd(s.nm)]), no + '|s|' + s.key), no));
+          parts.push(chooseUnique(shuffled(combos([[s.shortNm], V.shortEnd(s.shortNm)]), no + '|s|' + s.key), no));
         }
         continue;
       }

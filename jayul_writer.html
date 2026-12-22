@@ -1396,28 +1396,36 @@ window.addEventListener('beforeunload', e => { if(S.students.some(s => s.edited 
 if(typeof XLSX === 'undefined'){
   document.body.insertAdjacentHTML('afterbegin', '<div style="background:#c0392b;color:#fff;padding:12px;font-weight:700">vendor/xlsx.full.min.js 파일이 없습니다. 프로그램 폴더를 통째로 복사했는지 확인하세요.</div>');
 }
-/* ── 작업 저장 / 불러오기 ── */
+/* ── 작업 저장 / 불러오기 (v2: 엑셀 없이 완전 복원) ── */
+const _topicById = id => {
+  if(id === 'schooltrip') return SCHOOLTRIP_TOPIC;
+  if(id === 'retreat')    return RETREAT_TOPIC;
+  return TOPICS.find(t => t.id === id) || OTHER_TOPIC;
+};
 function exportState(){
   if(!S.acts.length && !S.students.length){ msg([['warn','저장할 작업 내용이 없습니다.']]); return; }
-  const actKey = a => a.date + '|' + nospace(a.text);
   const state = {
-    v: 1,
+    v: 2,
     settings: S.settings,
-    acts: S.acts
-      .filter(a => a.use !== null || a.per !== null || a.items.some(it => !it.on))
-      .map(a => ({k: actKey(a), use: a.use, per: a.per, items: a.items.map(it => it.on)})),
-    overrides: Object.fromEntries(
-      Object.entries(S.overrides).map(([k, v]) => {
-        const [no, aid] = k.split('|');
-        const a = S.acts.find(x => x.id === aid);
-        return a ? [no + '|' + actKey(a), v] : null;
-      }).filter(Boolean)
-    ),
-    students: S.students
-      .filter(s => s.edited || s.head)
-      .map(s => ({no: s.no, text: s.text, edited: !!s.edited, head: s.head || ''}))
+    students: S.students.map(s => ({
+      no: s.no, name: s.name, role: s.role || '',
+      existing: s.existing || '', head: s.head || '',
+      text: s.text || '', edited: !!s.edited
+    })),
+    acts: S.acts.map(a => ({
+      id: a.id, date: a.date, dow: a.dow, text: a.text,
+      hours: a.hours,
+      items: a.items.map(it => ({text: it.text, topicId: it.topic.id, on: it.on})),
+      use: a.use, per: a.per
+    })),
+    overrides: S.overrides,
+    attFiles: S.attFiles.map(f => ({name: f.name, months: [...f.months], recs: f.recs})),
+    hourCols: S.hourCols,
+    actSemester: S.actSemester,
+    actYear: S.actYear,
+    rolePeriod: S.rolePeriod || ''
   };
-  const blob = new Blob([JSON.stringify(state, null, 2)], {type: 'application/json'});
+  const blob = new Blob([JSON.stringify(state)], {type: 'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = `자율활동_작업_${new Date().toISOString().slice(0,10)}.json`;
@@ -1427,9 +1435,38 @@ function exportState(){
 function importState(json){
   try {
     const state = JSON.parse(json);
-    if(state.v !== 1) throw new Error('지원하지 않는 형식입니다.');
-    if(state.settings) { Object.assign(S.settings, state.settings); saveSettings(); }
-    if(S.acts.length){
+    if(![1,2].includes(state.v)) throw new Error('지원하지 않는 형식입니다.');
+    if(state.settings){ Object.assign(S.settings, state.settings); saveSettings(); }
+
+    if(state.v === 2){
+      // 학생 복원
+      S.students = (state.students || []).map(sv => ({...sv}));
+      S.neis = {name: '(작업 파일에서 복원)'};
+      // 활동 복원
+      S.acts = (state.acts || []).map(ao => ({
+        ...ao,
+        items: ao.items.map(it => ({text: it.text, topic: _topicById(it.topicId), on: it.on}))
+      }));
+      S.actBook = {name: '(작업 파일에서 복원)'};
+      S.hourCols    = state.hourCols    || [];
+      S.actSemester = state.actSemester || '';
+      S.actYear     = state.actYear     || null;
+      S.rolePeriod  = state.rolePeriod  || '';
+      // 출결 복원
+      S.attFiles = (state.attFiles || []).map(f => ({name: f.name, months: new Set(f.months), recs: f.recs}));
+      // 오버라이드 복원
+      S.overrides = state.overrides || {};
+      refreshAll();
+      // 학생 텍스트 복원 (generate 이후 덮어쓰기)
+      const stuMap = new Map(S.students.map(s => [s.no, s]));
+      for(const sv of (state.students || [])){
+        const s = stuMap.get(sv.no); if(!s) continue;
+        if(sv.edited){ s.text = sv.text; s.edited = true; }
+      }
+      renderResults();
+      msg([['ok', '작업 파일을 불러왔습니다. 엑셀 파일 없이 바로 사용할 수 있습니다.']]);
+    } else {
+      // v1 호환 (엑셀 재업로드 필요)
       const actMap = new Map(S.acts.map(a => [a.date + '|' + nospace(a.text), a]));
       for(const ao of (state.acts || [])){
         const a = actMap.get(ao.k); if(!a) continue;
@@ -1438,21 +1475,18 @@ function importState(json){
       }
       S.overrides = {};
       for(const [k, v] of Object.entries(state.overrides || {})){
-        const sep = k.indexOf('|');
-        const no = k.slice(0, sep), ak = k.slice(sep + 1);
+        const sep = k.indexOf('|'); const no = k.slice(0, sep), ak = k.slice(sep + 1);
         const a = actMap.get(ak); if(!a) continue;
         S.overrides[no + '|' + a.id] = v;
       }
-    }
-    if(S.students.length){
       const stuMap = new Map(S.students.map(s => [s.no, s]));
       for(const sv of (state.students || [])){
         const s = stuMap.get(sv.no); if(!s) continue;
         s.text = sv.text; s.edited = sv.edited; s.head = sv.head;
       }
+      refreshAll();
+      msg([['ok', '작업 파일(구버전)을 불러왔습니다. 엑셀 파일을 먼저 업로드해야 완전히 복원됩니다.']]);
     }
-    refreshAll();
-    msg([['ok', '작업 파일을 불러왔습니다. 활동 / 출결 / 나이스 파일을 아직 올리지 않으셨다면 올려주세요.']]);
   } catch(e) { msg([['err', '불러오기 실패: ' + esc(e.message)]]); }
 }
 document.getElementById('btnExport').addEventListener('click', exportState);

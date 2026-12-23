@@ -916,7 +916,7 @@ function makeSlots(entries){
 function pickSlot(slot, no){
   if(!slot.tails) return {text: chooseUnique(shuffled(slot.cands, no + '|' + slot.key), no), tailKey: null};
   let best = null, bestU = Infinity;
-  for(const t of shuffled(slot.tails, no + '|t|' + slot.kind)){
+  for(const t of shuffled(slot.tails, no + '|t|' + slot.key)){
     const u = tailUsers(slot.kind + '|' + t, no);
     if(u === 0){ best = t; break; }
     if(u < bestU){ bestU = u; best = t; }

@@ -237,7 +237,7 @@
     <span class="summary" id="resSummary"></span>
     <button class="btn ghost" id="btnReview">검토표 엑셀 저장</button>
     <span class="savemsg" id="saveMsg" role="status"></span>
-    <button class="btn" id="btnExport">나이스 업로드 파일 저장</button>
+    <button class="btn" id="btnExportNeis">나이스 업로드 파일 저장</button>
   </div>
 </section>
 
@@ -447,15 +447,17 @@ const S = {
   neis: null,          // {wb, name, sheetName, colText, students}
   students: [],
   overrides: {},       // 'no|actId' -> true/false
-  rolePeriod1: '',     // 1학기 임원 임기
-  rolePeriod2: '',     // 2학기 임원 임기
   settings: loadSettings(),
+  get rolePeriod1(){ return this.settings.rolePeriod1 || ''; },
+  set rolePeriod1(v){ this.settings.rolePeriod1 = v; },
+  get rolePeriod2(){ return this.settings.rolePeriod2 || ''; },
+  set rolePeriod2(v){ this.settings.rolePeriod2 = v; },
 };
 
 const EMPTY_WEEK = () => ({'월':'','화':'','수':'','목':'','금':'','토':''});
 const PERIOD_CHOICES = ['1','2','3','4','5','6','7','8'];
 function loadSettings(){
-  const def = {dept:'', grade:'2', periodsByGrade:{}, limit:300, mode:'append', semester:'', optRatio:0.55};
+  const def = {dept:'', grade:'2', periodsByGrade:{}, limit:300, mode:'append', semester:'', optRatio:0.55, rolePeriod1:'', rolePeriod2:''};
   try{
     const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
     if(s){
@@ -470,7 +472,8 @@ function loadSettings(){
 }
 function saveSettings(){
   try{ const {dept, grade, periodsByGrade, limit, mode, semester, optRatio} = S.settings;
-       localStorage.setItem(SETTINGS_KEY, JSON.stringify({dept, grade, periodsByGrade, limit, mode, semester, optRatio})); }catch(e){}
+       localStorage.setItem(SETTINGS_KEY, JSON.stringify({dept, grade, periodsByGrade, limit, mode, semester, optRatio,
+         rolePeriod1: S.rolePeriod1 || '', rolePeriod2: S.rolePeriod2 || ''})); }catch(e){}
 }
 /* 지금 선택된 학년의 요일별 교시 ("6", "5,6" 처럼 저장) */
 function curPeriods(){
@@ -1387,8 +1390,8 @@ document.addEventListener('change', e => {
   if(t.id === 'inpLimit'){ S.settings.limit = Math.max(50, parseInt(t.value, 10) || 300); saveSettings(); refreshAll(); return; }
   if(t.id === 'selOptRatio'){ S.settings.optRatio = parseFloat(t.value) || 0.55; saveSettings(); refreshAll(); return; }
   if(t.name === 'mode'){ S.settings.mode = t.value; saveSettings(); refreshAll(); return; }
-  if(t.id === 'inpPeriod1'){ S.rolePeriod1 = t.value.trim(); return; }
-  if(t.id === 'inpPeriod2'){ S.rolePeriod2 = t.value.trim(); return; }
+  if(t.id === 'inpPeriod1'){ S.rolePeriod1 = t.value.trim(); saveSettings(); return; }
+  if(t.id === 'inpPeriod2'){ S.rolePeriod2 = t.value.trim(); saveSettings(); return; }
   if(t.dataset.rolesem !== undefined){
     const s = S.students.find(x => x.no === t.dataset.rolesem); if(!s) return;
     s.roleSem = t.value;
@@ -1423,7 +1426,7 @@ document.addEventListener('input', e => {
   }
 });
 
-$('btnExport').addEventListener('click', exportNeis);
+$('btnExportNeis').addEventListener('click', exportNeis);
 $('btnReview').addEventListener('click', exportReview);
 window.addEventListener('beforeunload', e => { if(S.students.some(s => s.edited || s.head)){ e.preventDefault(); e.returnValue = ''; } });
 

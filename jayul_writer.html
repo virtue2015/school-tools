@@ -135,17 +135,7 @@
       <input type="file" id="fileNeis" accept=".xlsx,.xls" hidden>
     </div>
   </div>
-  <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e8e8e8;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-    <div style="display:flex;align-items:center;gap:6px">
-      <label style="font-size:13px;color:#555;white-space:nowrap">1학기 임원 임기</label>
-      <input type="text" id="inpPeriod1" style="width:180px;font-size:13px" placeholder="2026.03.01.-2026.08.13.">
-    </div>
-    <div style="display:flex;align-items:center;gap:6px">
-      <label style="font-size:13px;color:#555;white-space:nowrap">2학기 임원 임기</label>
-      <input type="text" id="inpPeriod2" style="width:180px;font-size:13px" placeholder="2026.08.14.-2027.02.28.">
-    </div>
-  </div>
-  <div style="margin-top:10px;padding-top:10px;border-top:1px solid #e8e8e8;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+  <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e8e8e8;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <span style="font-size:13px;color:#555">이전에 저장한 작업이 있으면:</span>
     <button class="btn small" id="btnImportTop">📂 작업 파일 불러오기</button>
     <span style="font-size:12px;color:#888">엑셀 파일 없이 바로 복원됩니다.</span>
@@ -196,6 +186,14 @@
       <label><input type="radio" name="mode" value="append"> 기존 내용 뒤에 이어 쓰기</label>
       <label><input type="radio" name="mode" value="replace"> 새 내용으로 바꾸기</label>
       <label><input type="radio" name="mode" value="skip"> 건드리지 않기</label>
+    </div>
+    <div class="field">
+      <label>1학기 임원 임기</label>
+      <input type="text" id="inpPeriod1" style="width:200px">
+    </div>
+    <div class="field">
+      <label>2학기 임원 임기</label>
+      <input type="text" id="inpPeriod2" style="width:200px">
     </div>
   </div>
   <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e8e8e8;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -438,6 +436,7 @@ const ROLE_TPL = {
 };
 
 /* ---------------- 상태 ---------------- */
+const DEFAULT_PERIOD = {'1학기':'2026.03.01.-2026.08.13.', '2학기':'2026.08.14.-2027.02.28.'};
 const S = {
   attFiles: [],        // {name, recs, months:Set}
   actBook: null,       // {wb, name}
@@ -450,9 +449,9 @@ const S = {
   students: [],
   overrides: {},       // 'no|actId' -> true/false
   settings: loadSettings(),
-  get rolePeriod1(){ return this.settings.rolePeriod1 || ''; },
+  get rolePeriod1(){ return this.settings.rolePeriod1 || DEFAULT_PERIOD['1학기']; },
   set rolePeriod1(v){ this.settings.rolePeriod1 = v; },
-  get rolePeriod2(){ return this.settings.rolePeriod2 || ''; },
+  get rolePeriod2(){ return this.settings.rolePeriod2 || DEFAULT_PERIOD['2학기']; },
   set rolePeriod2(v){ this.settings.rolePeriod2 = v; },
 };
 
@@ -872,7 +871,7 @@ function makeSlots(entries){
   const by = c => entries.filter(e => e.topic.cluster === c);
   const out = [];
   const add = (key, kind, order, prio, label, opens, pool, nm, shortNm) =>
-    out.push({key, kind, order, prio, label, opens, tails: combos([pool.A, pool.B]), nm, shortNm: shortNm || nm});
+    out.push({key, kind, order, prio, label, opens, pool, tails: combos([pool.A, pool.B]), nm, shortNm: shortNm || nm});
 
   for(const e of by('self')) add('election', 'election', 1, 8, e.name, V.electionOpen, V.election, '학급 임원 선거', '학급 임원 선거');
 
@@ -918,15 +917,24 @@ function makeSlots(entries){
 }
 
 /* 한 자리의 문장 고르기: ① 다른 학생이 아직 안 쓴 뒷부분을 먼저 고르고 ② 앞부분은 문장 전체가 겹치지 않게 */
-function pickSlot(slot, no){
+function pickSlot(slot, no, used = new Set()){
   if(!slot.tails) return {text: chooseUnique(shuffled(slot.cands, no + '|' + slot.key), no), tailKey: null};
-  let best = null, bestU = Infinity;
-  for(const t of shuffled(slot.tails, no + '|t|' + slot.key)){
-    const u = tailUsers(slot.kind + '|' + t, no);
-    if(u === 0){ best = t; break; }
-    if(u < bestU){ bestU = u; best = t; }
+  const partsOf = tail => [slot.pool.A.find(a => tail.startsWith(a)), slot.pool.B.find(b => tail.endsWith(b))];
+  const formOf = open => open.replace(slot.label.replace(/\(연주\)$/, ''), '~');
+  // 이 학생이 이미 쓴 문구를 피하는 것이 먼저, 그다음 다른 학생이 덜 쓴 뒷부분
+  const score = t => partsOf(t).filter(p => used.has(p)).length * 1000 + tailUsers(slot.kind + '|' + t, no);
+  const ranked = shuffled(slot.tails, no + '|t|' + slot.key).map(t => [score(t), t]).sort((a, b) => a[0] - b[0]);
+  const fresh = slot.opens.filter(o => !used.has(formOf(o)));
+  const opens = shuffled(slot.opens, no + '|o|' + slot.key).sort((a, b) => fresh.includes(b) - fresh.includes(a));
+  let best = ranked[0][1], text = opens[0] + best, found = false;
+  // 문장 전체가 다른 학생과 겹치지 않는 첫 후보(자기 문구를 반복하지 않는 범위에서 먼저)
+  for(const [sc, t] of ranked){
+    const o = opens.find(o => !clashes(o + t, no));
+    if(o){ best = t; text = o + t; found = true; break; }
   }
-  const text = chooseUnique(shuffled(slot.opens, no + '|o|' + slot.key).map(o => o + best), no);
+  if(!found) text = chooseUnique(opens.map(o => o + best), no);
+  partsOf(best).forEach(p => used.add(p));
+  used.add(formOf(text.slice(0, text.length - best.length)));
   return {text, tailKey: slot.kind + '|' + best};
 }
 
@@ -942,8 +950,9 @@ function mergedCands(names){
 }
 
 function fit(slots, budget, no){
+  const used = new Set();
   const st = slots.map(s => {
-    const p = pickSlot(s, no);
+    const p = pickSlot(s, no, used);
     const mode = (s.dropIfDup && clashes(p.text, no) > 0) ? 'drop' : 'full';
     return {...s, full: p.text, tailKey: p.tailKey, mode};
   });
@@ -1009,8 +1018,12 @@ function generate(stu){
   regAdd(stu, finalText(stu));
 }
 /* 반 전체 다시 만들기 — 고칠 수 없는 부분(기존 내용·임원 문구·직접 고친 글)을 먼저 등록한 뒤 번호순으로 */
+/* 임원 문구의 괄호 안 날짜만 현재 임기로 바꿈(직접 고친 나머지 글은 유지) */
+const periodOf = sem => sem === '1학기' ? S.rolePeriod1 : S.rolePeriod2;
+const withPeriod = (head, sem) => String(head || '').replace(/(학급부?회장\()[^)]*\)/, (m, pre) => pre + periodOf(sem) + ')');
 function generateAll(){
   REG.clear(); TREG.clear();
+  for(const s of S.students) if(String(s.head || '').includes('(기간)')) s.head = withPeriod(s.head, s.roleSem || (s.head.startsWith('1학기') ? '1학기' : '2학기'));
   for(const s of S.students){
     s._frags = []; s._tails = [];
     const fixed = (mode() === 'skip' && s.existing) ? s.existing : joinParts(existingPart(s), s.head, s.edited ? s.text : '');
@@ -1396,16 +1409,15 @@ document.addEventListener('change', e => {
     const sem = t.id === 'inpPeriod1' ? '1학기' : '2학기';
     if(t.id === 'inpPeriod1') S.rolePeriod1 = t.value.trim(); else S.rolePeriod2 = t.value.trim();
     saveSettings();
-    const per = t.value.trim() || '기간';
-    S.students.filter(s => ['학급회장','학급부회장'].includes(s.role) && (s.roleSem || '2학기') === sem)
-      .forEach(s => { if(ROLE_TPL[s.role]) s.head = ROLE_TPL[s.role](sem, per); });
+    t.value = periodOf(sem);
+    for(const s of S.students.filter(s => ROLE_TPL[s.role] && (s.roleSem || '2학기') === sem)){ s.head = withPeriod(s.head, sem); generate(s); }
     renderResults();
     return;
   }
   if(t.dataset.rolesem !== undefined){
     const s = S.students.find(x => x.no === t.dataset.rolesem); if(!s) return;
     s.roleSem = t.value;
-    const per = s.roleSem === '1학기' ? (S.rolePeriod1 || '기간') : (S.rolePeriod2 || '기간');
+    const per = periodOf(s.roleSem);
     if(ROLE_TPL[s.role]) s.head = ROLE_TPL[s.role](s.roleSem, per);
     generate(s); renderResults();
     const ta = document.querySelector(`[data-head="${CSS.escape(s.no)}"]`); if(ta) ta.focus();
@@ -1415,7 +1427,7 @@ document.addEventListener('change', e => {
     const s = S.students.find(x => x.no === t.dataset.role); if(!s) return;
     s.role = t.value;
     if(!s.roleSem) s.roleSem = '2학기';
-    const per = s.roleSem === '1학기' ? (S.rolePeriod1 || '기간') : (S.rolePeriod2 || '기간');
+    const per = periodOf(s.roleSem);
     if(ROLE_TPL[s.role]) s.head = ROLE_TPL[s.role](s.roleSem, per);
     else if(!s.role) s.head = '';
     generate(s); renderResults();

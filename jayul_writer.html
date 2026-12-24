@@ -260,6 +260,7 @@ const SETTINGS_KEY = 'jayulWriter_settings_v1';
    short : 같은 묶음 안에서 'OO·OO 예방교육'처럼 줄여 쓸 때의 앞부분
    useText: 원래 적힌 활동명을 그대로 사용 */
 const TOPICS = [
+  {id:'contest',  re:/대회/, skip:true, cluster:'other', useText:true},
   {id:'gather',   re:/학년\s*조회|학급\s*조회|전체\s*조회|^조회$/, skip:true},
   {id:'ceremony', re:/종업식|졸업식|개학식|시업식|방학식|입학식/, skip:true},
   {id:'noclass',  re:/고사|시험|휴업|연휴|휴일|방학|수학능력/, skip:true},
@@ -1505,7 +1506,10 @@ function importState(json){
       // 활동 복원
       S.acts = (state.acts || []).map(ao => ({
         ...ao,
-        items: ao.items.map(it => ({text: it.text, topic: _topicById(it.topicId), on: it.on}))
+        // 대회 제외 규칙이 생기기 전에 저장한 파일의 대회 항목은 끈 상태로 복원
+        items: ao.items.map(it => it.topicId !== 'contest' && /대회/.test(it.text)
+          ? {text: it.text, topic: _topicById('contest'), on: false}
+          : {text: it.text, topic: _topicById(it.topicId), on: it.on})
       }));
       S.actBook = {name: '(작업 파일에서 복원)'};
       S.hourCols    = state.hourCols    || [];

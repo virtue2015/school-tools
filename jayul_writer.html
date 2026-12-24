@@ -1390,8 +1390,16 @@ document.addEventListener('change', e => {
   if(t.id === 'inpLimit'){ S.settings.limit = Math.max(50, parseInt(t.value, 10) || 300); saveSettings(); refreshAll(); return; }
   if(t.id === 'selOptRatio'){ S.settings.optRatio = parseFloat(t.value) || 0.55; saveSettings(); refreshAll(); return; }
   if(t.name === 'mode'){ S.settings.mode = t.value; saveSettings(); refreshAll(); return; }
-  if(t.id === 'inpPeriod1'){ S.rolePeriod1 = t.value.trim(); saveSettings(); return; }
-  if(t.id === 'inpPeriod2'){ S.rolePeriod2 = t.value.trim(); saveSettings(); return; }
+  if(t.id === 'inpPeriod1' || t.id === 'inpPeriod2'){
+    const sem = t.id === 'inpPeriod1' ? '1학기' : '2학기';
+    if(t.id === 'inpPeriod1') S.rolePeriod1 = t.value.trim(); else S.rolePeriod2 = t.value.trim();
+    saveSettings();
+    const per = t.value.trim() || '기간';
+    S.students.filter(s => ['학급회장','학급부회장'].includes(s.role) && (s.roleSem || '2학기') === sem)
+      .forEach(s => { if(ROLE_TPL[s.role]) s.head = ROLE_TPL[s.role](sem, per); });
+    renderResults();
+    return;
+  }
   if(t.dataset.rolesem !== undefined){
     const s = S.students.find(x => x.no === t.dataset.rolesem); if(!s) return;
     s.roleSem = t.value;

@@ -135,7 +135,17 @@
       <input type="file" id="fileNeis" accept=".xlsx,.xls" hidden>
     </div>
   </div>
-  <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e8e8e8;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+  <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e8e8e8;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:6px">
+      <label style="font-size:13px;color:#555;white-space:nowrap">1학기 임원 임기</label>
+      <input type="text" id="inpPeriod1" style="width:180px;font-size:13px" placeholder="2026.03.01.-2026.08.13.">
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <label style="font-size:13px;color:#555;white-space:nowrap">2학기 임원 임기</label>
+      <input type="text" id="inpPeriod2" style="width:180px;font-size:13px" placeholder="2026.08.14.-2027.02.28.">
+    </div>
+  </div>
+  <div style="margin-top:10px;padding-top:10px;border-top:1px solid #e8e8e8;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <span style="font-size:13px;color:#555">이전에 저장한 작업이 있으면:</span>
     <button class="btn small" id="btnImportTop">📂 작업 파일 불러오기</button>
     <span style="font-size:12px;color:#888">엑셀 파일 없이 바로 복원됩니다.</span>
@@ -186,14 +196,6 @@
       <label><input type="radio" name="mode" value="append"> 기존 내용 뒤에 이어 쓰기</label>
       <label><input type="radio" name="mode" value="replace"> 새 내용으로 바꾸기</label>
       <label><input type="radio" name="mode" value="skip"> 건드리지 않기</label>
-    </div>
-    <div class="field">
-      <label>1학기 임원 임기</label>
-      <input type="text" id="inpPeriod1" style="width:200px" placeholder="2026.03.01.-2026.08.13.">
-    </div>
-    <div class="field">
-      <label>2학기 임원 임기</label>
-      <input type="text" id="inpPeriod2" style="width:200px" placeholder="2026.08.14.-2027.02.28.">
     </div>
   </div>
   <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e8e8e8;display:flex;gap:10px;align-items:center;flex-wrap:wrap">

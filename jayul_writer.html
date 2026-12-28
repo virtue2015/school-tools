@@ -383,6 +383,14 @@ const V = {
     B: ['자신의 연주를 돌아보는 계기로 삼음.', '다양한 음악적 표현 방식을 탐색함.', '합주의 매력을 느낌.', '음악을 듣는 귀를 넓힘.', '공연자로서 갖추어야 할 자세를 배움.',
       '꾸준한 연습이 만들어 내는 음악적 완성도의 가치를 느낌.', '예술적 감수성을 키움.'],
   },
+  /* 음악과가 아닌 학생(미술·무용 등)의 음악 연주회 관람: 연주자 시점 표현 없이 감상만 */
+  audGuest: {
+    A: ['여러 악기와 목소리가 어우러지는 무대를 집중해서 감상하고 ', '곡마다 달라지는 분위기에 귀 기울이며 ', '공연 예절을 지키며 진지한 태도로 감상하고 ',
+      '친구들이 준비한 무대를 따뜻한 박수로 응원하며 ', '음악의 흐름과 강약의 변화에 관심을 가지고 감상하며 ', '작품이 전하는 정서를 자신의 느낌으로 떠올려 보며 ',
+      '다른 전공 친구들의 노력이 담긴 무대를 관람하며 ', '객석에서 공연의 생생한 울림을 경험하며 '],
+    B: ['예술적 감수성을 키움.', '음악을 즐기는 마음을 갖게 됨.', '다른 예술 분야를 존중하는 태도를 기름.', '예술 전반에 대한 관심을 넓힘.',
+      '성숙한 관람 태도를 보임.', '함께 만드는 무대의 가치를 느낌.', '친구들의 노력을 존중하는 마음을 표현함.', '문화를 향유하는 즐거움을 느낌.'],
+  },
   perf: {
     A: ['리허설부터 본 공연까지 성실히 임하며 ', '지휘에 집중하며 다른 파트와 호흡을 맞추어 ', '반복된 리허설을 통해 합주의 완성도를 높이며 ',
       '자신의 파트를 정확히 소화하고 다른 악기의 소리를 들으며 ', '동료들과 함께 공연을 만들어 가며 ', '무대 위에서 긴장감을 조절하며 ',
@@ -868,6 +876,8 @@ function chooseUnique(cands, no){
 
 /* 학생 한 명의 문장 '자리'(slot) 목록.
    opens: 앞부분 후보(학생끼리 같아도 됨) / tails: 뒷부분 후보(배운 점 A × 태도 B, 학생마다 다르게) */
+/* 음악과가 아닌 학과에서 음악 연주회는 항상 '관람' */
+const isGuestConcert = name => !!S.settings.dept && !/음악/.test(S.settings.dept) && /연주|음악|콘서트|합창|관현악|관악|오케스트라/.test(name);
 function makeSlots(entries){
   const by = c => entries.filter(e => e.topic.cluster === c);
   const out = [];
@@ -898,7 +908,8 @@ function makeSlots(entries){
   for(const e of by('arts')){
     const n = e.name;
     if(e.topic.id === 'concert'){
-      if(e.performer) add('perf:' + n, 'perf', 7, 5, n + '(연주)', V.perfOpen(n), V.perf, `${n}(연주자)`, '연주');
+      if(isGuestConcert(n)) add('aud:' + n, 'aud', 7, 5, n, V.audOpen(n), V.audGuest, n, '연주회 관람');
+      else if(e.performer) add('perf:' + n,'perf', 7, 5, n + '(연주)', V.perfOpen(n), V.perf, `${n}(연주자)`, '연주');
       else add('aud:' + n, 'aud', 7, 5, n, V.audOpen(n), V.aud, n, '연주회 관람');
     } else if(e.topic.id === 'schooltrip'){
       add('trip', 'trip', 7, 4, '체험학습(역사문화)', V.tripOpen, V.trip, '체험학습(역사문화)', '현장 체험학습');

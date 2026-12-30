@@ -303,7 +303,7 @@ const V = {
   /* ── 앞부분(누가 무엇에 참여했는지) — 학생끼리 같아도 됨 ── */
   electionOpen: ['학급 임원 선거에 참여하여 ', '학급자치 활동으로 실시한 학급 임원 선거에 참여하여 ', '학기 초 진행된 학급 임원 선거에서 ',
     '학급 임원 선거에 유권자로 참여하여 ', '학급 임원 선거 과정에 참여하여 '],
-  vioOpen: ['학교폭력 예방교육에 ', '여러 차례 실시된 학교폭력 예방교육에 ', '학교폭력 예방교육에 성실히 ', '학교폭력 예방교육에 적극적으로 ', '반복 실시된 학교폭력 예방교육에 '],
+  vioOpen: ['학교폭력 예방교육에 ', '여러 차례 실시된 학교폭력 예방교육에 ', '학기 중 실시한 학교폭력 예방교육에 ', '학교에서 실시한 학교폭력 예방교육에 ', '반복 실시된 학교폭력 예방교육에 '],
   vioVerb: ['참여하여 ', '성실히 참여하여 ', '적극적으로 참여하여 '],
   intro: ['', '학기 중 실시한 ', '학교에서 실시한 '],
   verb: names => ['에 참여하여 ', '에 성실히 참여하여 ', `${OBJ(names)} 통해 `],
@@ -1043,9 +1043,11 @@ function generateAll(){
   }
   for(const s of S.students) generate(s);
 }
+/* 예전 문장에 남은 '성실히 성실히' 같은 반복 부사 정리 */
+const dedupeAdverb = t => String(t || '').replace(/(성실히|적극적으로)(\s+\1)+/g, '$1');
 function finalText(stu){
   if(mode() === 'skip' && stu.existing) return stu.existing;
-  return joinParts(existingPart(stu), stu.head, stu.text);
+  return dedupeAdverb(joinParts(existingPart(stu), stu.head, stu.text));
 }
 
 /* ---------------- 화면 그리기 ---------------- */
@@ -1537,7 +1539,7 @@ function importState(json){
       const stuMap = new Map(S.students.map(s => [s.no, s]));
       for(const sv of (state.students || [])){
         const s = stuMap.get(sv.no); if(!s) continue;
-        if(sv.edited){ s.text = sv.text; s.edited = true; }
+        if(sv.edited){ s.text = dedupeAdverb(sv.text); s.edited = true; }
       }
       renderResults();
       msg([['ok', '작업 파일을 불러왔습니다. 엑셀 파일 없이 바로 사용할 수 있습니다.']]);
